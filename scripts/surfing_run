@@ -1,0 +1,407 @@
+#!/bin/csh
+#+
+#  Name:
+#     surfing_run
+
+#  Purpose:
+#     Process a SURFING observation
+
+#  Language:
+#     Unix C-shell
+
+#  Invocation:
+#     surfing_run species region [tile] [debug]
+
+#  Description:
+#     This sets up a SURFING reduction, processes the data for the given
+#     target (including tile name), renames the final products and removes
+#     unwanted files.
+
+#  Arguments:
+#     species
+#        The spectral-line species: C18O or 13CO or 12CO (aka CO) ["13CO"].
+#     region
+#        The name of the star-forming region
+#     tile
+#        The tile number.  0 means there is no tiling. [0]
+#     debug
+#        If true, run oracdr debug mode.  It defaults to false if 
+#        supplied value is not 1 (true) or 0 (false).  [0]
+#     -bad
+#        If supplied, it is a colon-separated list of bad receptors.
+
+#  Examples:
+#     surfing_run 13CO NGC1333 3 
+#        Produces reduced 13CO products for NGC 1333 Tile 3.
+#     surfing_run C18O IC5146 4 1 -bad HU1U
+#        Produces reduced C18O products for IC 5146 Tile4 with
+#        debugging.  Receptor HU1U is excluded from the reductions.
+
+#  Notes:
+#     -  It uses a stable build to get recent fixes yet offer stability if 
+#     /stardev is rebuilt.
+#     -  The recipes parameters come from the file
+#     /surveys/surfing/recpars/recpars_{species}_{region}_$T{tile}.ini
+#     or  /surveys/surfing/recpars/recpars_{species}_{region}.ini if tile is 0,
+#     substituting the supplied region, species, and tile tokens, provided a
+#     region-specific set is available. Otherwise parameters are taken from
+#     the generic recpars_SURFING.ini.  An example is
+#     /surveys/surfing/recpars/recpars_13CO_L1495_T3.ini
+#     -  Lists of the files to process in each region are stored in files of
+#     the form /surveys/surfing/filelists/files_{species}_{region}.list or
+#     /surveys/surfing/filelists/files_{species}_{region}_T{tile}.list,
+#     depending on whether there are tiles within the region, and where the
+#     tokens are the same as for the recipe-parameter files.  The equivalent
+#     example for 13CO is /surveys/surfing/filelists/files_13CO_L1495_T3.list
+#     -  The -bad value is not validated.
+
+#  Output:
+#     The final NDF products have the prefix  SURFING_<S>_<<R>_<T>_
+#     where S is he species, R is the region and T is the tile number.
+#     but the <T>_ is omitted if there are no tiles. For instance the name
+#     prefix for the first example above would be "SURFING_C18O_NGC1333_T3_".
+#     The NDF products are:
+#     -  the reduced spectral cube has suffix CUBE;
+#     -  an integ (zero-order moment) collapsed image with an INTEG suffix;
+#     -  a noise image having a NOISE suffix;
+#     -  a 0.0833 km/s velocity rebinned cube with suffix CUBE_REBIN
+#        (C18O only); and
+#     -  the average spectrum hsaving the SPECTRUM suffix.
+#
+#     The following non-NDFs are created too:
+#     -  the quality-assurance log with suffix log.qa;
+#     -  the index of bad receptors found during QA checks, if one is
+#        created, with suffix bad_receptors_qa;
+#     -  the 256-pixel representative image with suffix rimg_256.png; and
+#     -  the 256-pixel plot of the representaitve spectrum having suffix 
+#        rsp_256.png.
+#     These have the same prefix as the NDFs.
+#
+#  Prior Requirements:
+
+#  Deficiencies:
+#     - Does not exit cleanly if the pipeline fails.
+
+#  Copyright:
+#     Copyright (C) 2022 Science and Technology Facilities Council.
+#     All Rights Reserved.
+
+#  Licence:
+#     This program is free software; you can redistribute it and/or
+#     modify it under the terms of the GNU General Public License as
+#     published by the Free Software Foundation; either Version 2 of
+#     the License, or (at your option) any later version.
+#
+#     This program is distributed in the hope that it will be
+#     useful, but WITHOUT ANY WARRANTY; without even the implied
+#     warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+#     PURPOSE. See the GNU General Public License for more details.
+#
+#     You should have received a copy of the GNU General Public License
+#     along with this program; if not, write to the Free Software
+#     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
+#     02110-1301, USA.
+
+#  Authors:
+#     MJC: Malcolm J. Currie (RALSpace)
+#     {enter_new_authors_here}
+
+#  History:
+#     2022 July 11 (MJC):
+#        Original version based upon chimps_run.
+#     {enter_further_changes_here}
+
+#-
+
+# Use development build to get new MANIC. If /stardev is
+# rebuilt during processing, it causes a READSOCK and a running job to
+# fail.
+source /home/mjc/bin/stardev
+source /home/mjc/bin/localorac.csh
+
+# Conceal the startup messages.  KAPPA is needed for the MANIC command.
+alias echo "echo > /dev/null"
+source $KAPPA_DIR/kappa.csh
+unalias echo
+
+#  Obtain argument value.
+#  ======================
+
+#  Initialize shell variables.
+set tile = 0
+set species = "C18O"
+set oracdr_debug = 0
+
+#  Check that a region was supplied.
+if ( $#argv < 2 ) then
+   echo "Usage: surfing_run species region [tile]"
+   exit
+endif
+
+#  Process each of the arguments to the script.
+if ( $#argv > 0 ) then
+   set species = $argv[1]
+   if ( ! ( $species == "C18O" || $species == "13CO" || \
+            $species == "12CO" || $species == "CO" ) ) then
+      echo "Unknown species ($species) supplied. Exiting."
+      exit
+   endif 
+   shift argv
+endif
+
+if ( $#argv > 0 ) then
+   set region = $argv[1]
+   shift argv
+endif
+
+set tile = 0
+if ( $#argv > 0 ) then
+   set tile = $argv[1]
+   shift argv
+endif
+
+if ( $#argv > 0 ) then
+   set oracdr_debug = $argv[1]
+   if ( ! ( $oracdr_debug == 1 || $oracdr_debug == 0 ) ) then
+       set oracdr_debug = 0
+   endif 
+endif
+
+
+#  Process the keyword argument to the script.
+set bad_receptor = "index"
+set args = ($argv[1-])
+while ( $#args > 0 )
+   switch ($args[1])
+   case -bad:      # Bad receptors
+      shift args
+      set bad_receptor = $args[1]
+      set bad_receptor = "${bad_receptor}:index"
+      shift args
+      breaksw
+   case *:          # Rubbish disposal
+      shift args
+      breaksw
+   endsw
+end
+
+# Extract information from the file list.
+# =======================================
+
+# Make a form of the name where decimals are  replaced by the letter p.
+set region_p  = `echo $region | sed 's/\./p/g'`
+
+# Obtain the file name.
+setenv SURFING /surveys/surfing
+if ( $tile == 0 ) then
+   set flist = "$SURFING/filelists/files_${species}_${region}.list"
+else
+   set flist = "$SURFING/filelists/files_${species}_${region}_T${tile}.list"
+endif
+
+# Check that the file exists, allowing for the default latitude
+# or the user entering 0 when the latitude is -0.
+if ( ! -e $flist ) then
+   if ( $tile == 0 ) then
+      echo "Unable to file list of observations for ${region}."
+   else
+      echo "Unable to file list of observations for ${region}_T${tile}."
+   endif
+
+   echo "$flist des not exist"
+   exit
+endif
+
+echo "Using file $flist for the list of observations."
+
+# Find the recipe parameter file.  Some regions require special
+# velocity limits or varying from tile to tile.  Look to see if
+# there is a tile-specific set of recipe parameters, otherwise use
+# the overall set for the region.
+set recpar = "$SURFING/recpars/recpars_${species}_${region}_T${tile}.ini"
+if ( ! -e $recpar ) then
+   set recpar = "$SURFING/recpars/recpars_${species}_${region}.ini"
+endif
+echo  "Trying to use $recpar"
+if ( ! -e $recpar ) set recpar = "$SURFING/recpars/recpars_SURFING.ini"
+echo "Obtain recipe parameters from $recpar."
+
+# Extract the UT date and observation number from the first line in
+# the file list, which will be the name of the group, since the list
+# date then observation number order.
+set raw = `awk 'BEGIN { FS = "/" }{if (FNR==1) print $NF}' $flist`
+set utdate = `echo $raw | awk '{print substr($1,2,8)}'`
+set obsnum = `echo $raw | awk '{printf("%d", substr($1,11,5))}'`
+set subsys = `echo $raw | awk '{printf("%d", substr($1,18,1))}'`
+set obsstring = `echo $obsnum | awk '{printf(substr($1 + 100000, 2, 5))}'`
+
+# Remove old files.
+# =================
+
+# Do not want the old QA log as want to save just the results for the
+# upcoming processing.  Likewise determine bad receptors afresh, not
+# from an old index.
+\rm -f log.qa index.bad_receptors_qa
+
+# Run the pipeline.
+# =================
+
+# Setup ORAC-DR.  The date is arbitrary as we obtain the files from a
+# GRP text file, but since we know the date, let's use it.
+oracdr_acsis $utdate
+echo " "
+echo "Setup ORAC-DR for UT ${utdate}."
+
+setenv ORAC_PRIMITIVE_DIR /surveys/majors/work
+
+echo "Running ORAC-DR with the following command:"
+if ( $oracdr_debug == 1 ) then
+   echo "oracdr -files $flist -nodisplay -debug -verbose -log f -recpars $recpar -calib bad_receptors=${bad_receptor} -onegroup REDUCE_SCIENCE_NARROWLINE"
+   oracdr -files $flist -nodisplay -debug -log f -recpars $recpar -calib bad_receptors=${bad_receptor} -onegroup REDUCE_SCIENCE_NARROWLINE
+else
+   echo "oracdr -files $flist -nodisplay -log f -recpars $recpar -calib bad_receptors=${bad_receptor} -onegroup REDUCE_SCIENCE_NARROWLINE"
+   oracdr -files $flist -nodisplay -log f -recpars $recpar -calib bad_receptors=${bad_receptor} -onegroup REDUCE_SCIENCE_NARROWLINE
+endif
+
+# Rename key products.
+# ====================
+
+# Set the root names.
+set group_prefix = "ga"${utdate}"_"${obsnum}"_"${subsys}"_"
+
+if ( $tile == 0 ) then
+   set final_prefix =  "SURFING_${species}_${region_p}_"
+else
+   set final_prefix =  "SURFING_${species}_${region_p}_T${tile}_"
+endif
+
+# Form group and cube names for the first rename.
+set cube = ${group_prefix}"reduced001.sdf"
+set final_cube = ${final_prefix}"CUBE.sdf"
+if ( -e $cube ) then
+   mv $cube $final_cube
+   echo " "
+   echo "Created reduced cube ${final_cube}."
+else
+   echo "unable to make $final_cube as $cube does not exist."
+endif
+
+# Do likewise for the rebinned cube, ...
+if ( $species == "C18O" ) then
+   set rebin = ${group_prefix}"0p08bin001.sdf"
+   set final_rebin = ${final_prefix}"CUBE_REBIN.sdf"
+   if ( -e $rebin ) then
+      mv $rebin $final_rebin
+      echo "Created rebinned cube ${final_rebin}."
+   else
+      echo "unable to make $final_rebin as $rebin does not exist."
+   endif
+endif
+
+# the integrated map, ...
+set integ = ${group_prefix}"integ.sdf"
+set final_integ = ${final_prefix}"INTEG.sdf"
+if ( -e $integ ) then
+   set final_integ = ${final_prefix}"INTEG.sdf"
+   mv $integ $final_integ
+   echo "Created integrated image ${final_integ}."
+else
+   echo "unable to make $final_integ as $integ does not exist."
+endif
+
+# the rimg thumbnail, ...
+set rimg_thumbnail = ${group_prefix}"rimg_256.png"
+set final_rimg_thumbnail = ${final_prefix}"rimg_256.png"
+mv $rimg_thumbnail $final_rimg_thumbnail
+echo "Created thumbnail ${final_rimg_thumbnail}."
+
+# the rsp thumbnail, ...
+set rsp_thumbnail = ${group_prefix}"rsp_256.png"
+set final_rsp_thumbnail = ${final_prefix}"rsp_256.png"
+mv $rsp_thumbnail $final_rsp_thumbnail
+echo "Created thumbnail ${final_rsp_thumbnail}."
+
+# the noise mapping, ...
+set noisemap = ${group_prefix}"noise.sdf"
+set final_noisemap = ${final_prefix}"NOISE.sdf"
+mv $noisemap $final_noisemap
+echo "Created noise map ${final_noisemap}."
+
+# the ORAC-DR log file, ...
+set logfile = `ls -1t .oracdr* | head -n 1`
+set final_logfile = ${final_prefix}"oracdr.log"
+mv $logfile $final_logfile
+echo "Created ORAC-DR ${final_logfile}."
+
+# the index of bad receptors from QA, and ...
+if ( -e index.bad_receptors_qa ) then
+   mv index.bad_receptors_qa ${final_prefix}bad_receptors_qa
+   echo "Created QA bad receptors index ${final_prefix}bad_receptors_qa."
+endif
+
+# the quality-assurance log.
+if ( -e log.qa ) then
+   mv log.qa ${final_prefix}log.qa
+   echo "Created quality-assurance log ${final_prefix}log.qa."
+endif
+
+# Remove unwanted files.
+# ======================
+#
+# Remove other files from the data processing that are normally
+# required for CADC, but are not needed by SURFING.  The individual
+# observation reduced cubes may be needed if the group cube exhibits
+# adverse qualities; investigation may find these attributable to
+# a single observation.
+
+# Need to remove each observation's files.  Hence form lists of the
+# unique observations.
+set nlines = `wc $flist`
+set count = 1
+set old_prefix = " "
+while ( $count <= $nlines[1] )
+
+# Extract the UT date and observation number from the first line in
+# the file list, which will be the name of the group, since the list
+# date then observation number order.
+   set obs_prefix = `sed -n "${count}p" "$flist" | awk 'BEGIN{ FS = "/" }{print substr($NF,1,19)}'`
+   if ( "$obs_prefix" != "$old_prefix" ) then
+
+      \rm -f ${obs_prefix}cube*.sdf
+      \rm -f ${obs_prefix}integ.sdf
+      \rm -f ${obs_prefix}iwc.sdf
+      \rm -f ${obs_prefix}reduced*.sdf
+      \rm -f ${obs_prefix}rimg.sdf
+      \rm -f ${obs_prefix}rimg_64.png
+      \rm -f ${obs_prefix}rms??.sdf
+      \rm -f ${obs_prefix}rvr00?.sdf
+      \rm -f ${obs_prefix}rsp.sdf
+      \rm -f ${obs_prefix}rsp*.png
+      \rm -f ${obs_prefix}sp001.sdf
+      \rm -f ${obs_prefix}sp001.png
+      \rm -f ${obs_prefix}spave0*
+      \rm -f ${obs_prefix}raw0*.sdf
+      echo "Remove unwanted observation files beginning with ${obs_prefix}."
+   endif
+
+   set old_prefix = $obs_prefix
+   @ count++
+end
+
+# Remove the unwanted group files.
+\rm -f ${group_prefix}blmask0*.sdf
+\rm -f ${group_prefix}cube*.sdf
+\rm -f ${group_prefix}emis.sdf
+\rm -f ${group_prefix}iwc.sdf
+#\rm -f ${group_prefix}noise.sdf
+#\rm -f ${group_prefix}rimg.sdf
+#\rm -f ${group_prefix}rimg_1024.png
+\rm -f ${group_prefix}rimg_64.png
+\rm -f ${group_prefix}rms??.sdf
+#\rm -f ${group_prefix}rsp*.png
+\rm -f ${group_prefix}rsp.sdf
+\rm -f ${group_prefix}rvr0*.sdf
+\rm -f ${group_prefix}sp001.sdf
+echo "Remove unwanted group files beginning with ${group_prefix}."
+echo " "
+echo " "
