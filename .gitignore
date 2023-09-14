@@ -1,0 +1,10 @@
+*~
+check*
+restore_xterm_*
+reduced*
+work*
+*.sdf
+raw/hdst*
+filelists/files_No_Line*
+filelists/*.ps
+dev
