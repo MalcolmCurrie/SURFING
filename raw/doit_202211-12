@@ -1,0 +1,95 @@
+#!/bin/csh -v
+
+# C180  NGC 1333
+
+chpix /jcmtdata/raw/acsis/spectra/20221109/00010/a20221109_00010_01_0001 a20221109_00010_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00010/a20221109_00010_01_0002 a20221109_00010_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00010/a20221109_00010_01_0003 a20221109_00010_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221109/00014/a20221109_00014_01_0001 a20221109_00014_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00014/a20221109_00014_01_0002 a20221109_00014_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00014/a20221109_00014_01_0003 a20221109_00014_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221109/00017/a20221109_00017_01_0001 a20221109_00017_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00017/a20221109_00017_01_0002 a20221109_00017_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00017/a20221109_00017_01_0003 a20221109_00017_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221109/00022/a20221109_00022_01_0001 a20221109_00022_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00022/a20221109_00022_01_0002 a20221109_00022_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00022/a20221109_00022_01_0003 a20221109_00022_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221109/00024/a20221109_00024_01_0001 a20221109_00024_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00024/a20221109_00024_01_0002 a20221109_00024_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221109/00024/a20221109_00024_01_0003 a20221109_00024_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221118/00047/a20221118_00047_01_0001 a20221118_00047_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221118/00047/a20221118_00047_01_0002 a20221118_00047_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221118/00047/a20221118_00047_01_0003 a20221118_00047_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221118/00050/a20221118_00050_01_0001 a20221118_00050_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221118/00050/a20221118_00050_01_0002 a20221118_00050_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221118/00050/a20221118_00050_01_0003 a20221118_00050_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221120/00022/a20221120_00022_01_0001 a20221120_00022_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221120/00022/a20221120_00022_01_0002 a20221120_00022_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221120/00022/a20221120_00022_01_0003 a20221120_00022_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221127/00042/a20221127_00042_01_0001 a20221127_00042_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00042/a20221127_00042_01_0002 a20221127_00042_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00042/a20221127_00042_01_0003 a20221127_00042_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221127/00045/a20221127_00045_01_0001 a20221127_00045_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00045/a20221127_00045_01_0002 a20221127_00045_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00045/a20221127_00045_01_0003 a20221127_00045_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221127/00047/a20221127_00047_01_0001 a20221127_00047_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00047/a20221127_00047_01_0002 a20221127_00047_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00047/a20221127_00047_01_0003 a20221127_00047_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221127/00051/a20221127_00051_01_0001 a20221127_00051_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00051/a20221127_00051_01_0002 a20221127_00051_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221127/00051/a20221127_00051_01_0003 a20221127_00051_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221212/00009/a20221212_00009_01_0001 a20221212_00009_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221212/00009/a20221212_00009_01_0002 a20221212_00009_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221212/00009/a20221212_00009_01_0003 a20221212_00009_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221212/00012/a20221212_00012_01_0001 a20221212_00012_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221212/00012/a20221212_00012_01_0002 a20221212_00012_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221212/00012/a20221212_00012_01_0003 a20221212_00012_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221212/00014/a20221212_00014_01_0001 a20221212_00014_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221212/00014/a20221212_00014_01_0002 a20221212_00014_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221212/00014/a20221212_00014_01_0003 a20221212_00014_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221214/00009/a20221214_00009_01_0001 a20221214_00009_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221214/00009/a20221214_00009_01_0002 a20221214_00009_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221214/00009/a20221214_00009_01_0003 a20221214_00009_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221214/00013/a20221214_00013_01_0001 a20221214_00013_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221214/00013/a20221214_00013_01_0002 a20221214_00013_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221214/00013/a20221214_00013_01_0003 a20221214_00013_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221214/00016/a20221214_00016_01_0001 a20221214_00016_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221214/00016/a20221214_00016_01_0002 a20221214_00016_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221214/00016/a20221214_00016_01_0003 a20221214_00016_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221215/00009/a20221215_00009_01_0001 a20221215_00009_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221215/00009/a20221215_00009_01_0002 a20221215_00009_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221215/00009/a20221215_00009_01_0003 a20221215_00009_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221230/00023/a20221230_00023_01_0001 a20221230_00023_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221230/00023/a20221230_00023_01_0002 a20221230_00023_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221230/00023/a20221230_00023_01_0003 a20221230_00023_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221230/00027/a20221230_00027_01_0001 a20221230_00027_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221230/00027/a20221230_00027_01_0002 a20221230_00027_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221230/00027/a20221230_00027_01_0003 a20221230_00027_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20221231/00014/a20221231_00014_01_0001 a20221231_00014_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221231/00014/a20221231_00014_01_0002 a20221231_00014_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20221231/00014/a20221231_00014_01_0003 a20221231_00014_01_0003 mode=file file=7p66_Det2.ard
+
+chpix /jcmtdata/raw/acsis/spectra/20230115/00023/a20230115_00023_01_0001 a20230115_00023_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20230115/00023/a20230115_00023_01_0002 a20230115_00023_01_0002 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20230115/00023/a20230115_00023_01_0003 a20230115_00023_01_0003 mode=file file=7p66_Det2.ard
