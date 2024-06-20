@@ -83,7 +83,7 @@
 #     - Does not exit cleanly if the pipeline fails.
 
 #  Copyright:
-#     Copyright (C) 2022 Science and Technology Facilities Council.
+#     Copyright (C) 2022-2024 Science and Technology Facilities Council.
 #     All Rights Reserved.
 
 #  Licence:
@@ -109,6 +109,8 @@
 #  History:
 #     2022 July 11 (MJC):
 #        Original version based upon chimps_run.
+#     2024 June 20 (MJC):
+#        Form average spectrum.
 #     {enter_further_changes_here}
 
 #-
@@ -320,6 +322,15 @@ set rsp_thumbnail = ${group_prefix}"rsp_256.png"
 set final_rsp_thumbnail = ${final_prefix}"rsp_256.png"
 mv $rsp_thumbnail $final_rsp_thumbnail
 echo "Created thumbnail ${final_rsp_thumbnail}."
+
+# the average spectrum, ...
+set mean_spectrum = ${final_prefix}"SPECTRUM"
+if ( $species == "C18O" ) then
+    $KAPPA_DIR/manic in=$final_rebin out=$mean_spectrum axes=3
+else
+    $KAPPA_DIR/manic in=$final_cube out=$mean_spectrum axes=3
+endif
+echo "Created average spectrum ${mean_spectrum}."
 
 # the noise mapping, ...
 set noisemap = ${group_prefix}"noise.sdf"
