@@ -1,0 +1,6 @@
+#!/bin/csh -v
+
+# C180 NGC1333
+chpix /jcmtdata/raw/acsis/spectra/20221118/00047/a20221118_00047_01_0001 a20221118_00047_01_0001 mode=file file=20221118_47.ard
+chpix /jcmtdata/raw/acsis/spectra/20221118/00047/a20221118_00047_01_0002 a20221118_00047_01_0002 mode=file file=20221118_47.ard
+chpix /jcmtdata/raw/acsis/spectra/20221118/00047/a20221118_00047_01_0003 a20221118_00047_01_0003 mode=file file=20221118_47.ard

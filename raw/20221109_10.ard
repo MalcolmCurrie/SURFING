@@ -1,0 +1,9 @@
+# SURFING
+# 20221109 #10 Subscan 1, Receptor 1, 13CO
+
+# Three bands with a broad wave baseline in three regions, the
+# brightest also having low-frequency waves.  The lower two have
+# amplitudes around 5K and the upper band a range of 3K.  Their 
+# presence leads to incorrect baseline subtraction and a meteor-like
+# feature in the integ.  Remove all three bands.
+,1,1786:2141       bad
