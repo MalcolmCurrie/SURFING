@@ -1,0 +1,5 @@
+#!/bin/csh -v
+
+# C180 Serpens South
+chpix /jcmtdata/raw/acsis/spectra/20230504/00044/a20230504_00044_01_0001 a20230504_00044_01_0001 mode=file file=20230504_44.ard
+chpix /jcmtdata/raw/acsis/spectra/20230504/00044/a20230504_00044_01_0002 a20230504_00044_01_0002 mode=file file=20230504_44.ard
