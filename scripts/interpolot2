@@ -1,0 +1,60 @@
+#!/bin/csh
+
+kappa > /dev/null
+
+foreach f ( a*scmds*.sdf )
+   set ndf = $f:r
+   ndftrace $ndf > /dev/null
+   set lb = `parget lbound ndftrace`
+   set ub = `parget ubound ndftrace`
+   set dims = `parget dims ndftrace`
+
+# Set the bounds for the two plots.  Trim potentially empty scan lines.
+# It's two plots rather than one so as to have better flux resolution.
+   @ lb1 = $lb[1] + 1
+   @ ub1 = $lb1 + $dims[1] / 2
+   @ lb2 = $ub1 + 1
+   @ ub2 = $ub[1] - 1
+
+# Assign plotting style and attributes.
+   set title = $ndf:s/scmds/0/
+   set st1s = "Size(Label)=0.001"
+   set st1f = "Size(Label)=0.6,Colour(Label)=white,TextBackColour=midnightblue"
+   set st2 = "Title=${title},TitleGap=0.012,colour(Title)=white,Width(Title)=2"
+   set st3 = "TextLabGap=0.018,DrawDSB=0"
+   set margin = "'[0.07,0.02,0.04,0.1]'"
+
+   set range1 = $lb1":"$ub1
+   set range2 = $lb2":"$ub2
+   echo $range1 $range2
+   set intndf = $ndf:s/scmds/scmdf/
+
+# Create the first plot.
+   set ps1 = l${ndf}.eps
+
+   palentry palnum=0 colour=midnightblue device=apscol_p\;${ps1}
+   palentry palnum=1 colour=white device=apscol_p\;${ps1}
+
+   mlinplot device=apscol_p\;${ps1} $intndf xleft=-10.0 xright=20.0 lnindx=$range1 \
+            absaxs=2 nokey space=constant margin="[0.07,0.02,0.04,0.1]" \
+            style="'+${st1s},${st2},${st3},colour(curve)=red'" mode=histo
+
+   mlinplot device=apscol_p\;${ps1} $ndf xleft=-10.0 xright=20.0 lnindx=$range1 \
+            absaxs=2 noaxes noclear nokey space=constant margin="[0.07,0.02,0.04,0.1]" \
+            style="'+${st1f},${st2},${st3},colour(curve)=yellow'" mode=histo
+
+# Create the second plot.
+   set ps2 = u${ndf}.eps
+
+   palentry palnum=0 colour=midnightblue device=apscol_p\;${ps2}
+   palentry palnum=1 colour=white device=apscol_p\;${ps2}
+
+   mlinplot device=apscol_p\;${ps2} $intndf xleft=-10.0 xright=20.0 lnindx=$range2 \
+            absaxs=2 nokey space=constant margin="[0.07,0.02,0.04,0.1]" \
+            style="'+${st1s},${st2},${st3},colour(curve)=red'" mode=histo
+
+   mlinplot device=apscol_p\;${ps2} $ndf xleft=-10.0 xright=20.0 lnindx=$range2 \
+            absaxs=2 noaxes noclear nokey space=constant margin="[0.07,0.02,0.04,0.1]" \
+            style="'+${st1f},${st2},${st3},colour(curve)=yellow'" mode=histo
+
+end
