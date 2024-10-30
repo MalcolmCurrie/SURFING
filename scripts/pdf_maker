@@ -1,0 +1,55 @@
+#!/bin/csh -x
+
+#+
+#  Name:
+#     pdf_maker
+#
+#  Purpose:
+#     Creates PDFs of standing-wave interpolation plots
+#
+#  Type of Module:
+#     C-shell script
+#
+#  Usage:
+#     pdf_maker
+#
+#  Description:
+#     This script uses creates MLINPLOT graphics of the interpolation
+#     regions of standing-wave spectra of SURFING data for each
+#     species and each tile of a target region.  It then creates a PDF
+#     of these plots.
+#
+#  Notes:
+#     -  Invokes interpolot2 to create the graphics, and
+#        interpol_book.py to form the PDF book
+#
+#  Authors:
+#     Malcolm J. Currie (STARLINK)
+#     {enter_new_authors_here}
+#
+#  History:
+#     2024 October 30 (MJC):
+#        Original version.
+#     {enter_further_changes_here}
+#
+#-
+
+set method = "fillbad"
+foreach swt ( SW* )
+   cd $swt
+   set tile = $swt:s/SW//
+
+# Make the PostScript graphics.
+   $SURFING_SCRIPTS/interpolot2
+
+   foreach s ( 12CO 13CO C18O )
+
+# Make the PDF combining the plots for a species.
+      $SURFING_SCRIPTS/interpol_book.py --species $s  --tile $tile
+      set root = "T${tile}_${s}_${method}_interpolation"
+      latex ${root}.tex
+      dvipdf ${root}
+      rm ${root}.aux ${root}.log ${root}.dvi
+   end
+   cd ..
+end
