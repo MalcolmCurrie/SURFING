@@ -1,0 +1,25 @@
+#!/bin/csh -v
+
+# C180 L1495 T1
+chpix /jcmtdata/raw/acsis/spectra/20241007/00066/a20241007_00066_01_0002 a20241007_00066_01_0002 mode=file file=6p0_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241016/00058/a20241016_00058_01_0002 a20241016_00058_01_0002 mode=file file=6p0_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241018/00039/a20241018_00039_01_0002 a20241018_00039_01_0002 mode=file file=6p0_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241018/00048/a20241018_00048_01_0002 a20241018_00048_01_0002 mode=file file=6p0_Det2.ard
+
+# C180 L1495 T2
+chpix /jcmtdata/raw/acsis/spectra/20241015/00057/a20241015_00057_01_0001 a20241015_00057_01_0001 mode=file file=6p0_Det2.ard
+
+# C180 L1495 T3
+chpix /jcmtdata/raw/acsis/spectra/20241006/00041/a20241006_00041_01_0002 a20241006_00041_01_0002 mode=file file=6p0_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241014/00046/a20241014_00046_01_0001 a20241014_00046_01_0001 mode=file file=5p99_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241014/00047/a20241014_00047_01_0001 a20241014_00047_01_0001 mode=file file=5p99_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241014/00047/a20241014_00047_01_0002 a20241014_00047_01_0002 mode=file file=6p0_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20241016/00047/a20241016_00047_01_0002 a20241016_00047_01_0002 mode=file file=6p0_Det2.ard
+
+# C180 L1495 T5
+chpix /jcmtdata/raw/acsis/spectra/20240923/00052/a20240923_00052_01_0001 a20240923_00052_01_0001 mode=file file=5p99_Det2.ard
+
+# C18O L1495 T8
+chpix /jcmtdata/raw/acsis/spectra/20241007/00042/a20241007_00042_01_0002 a20241007_00042_01_0002 mode=file file=6p0_Det2.ard
+
+
