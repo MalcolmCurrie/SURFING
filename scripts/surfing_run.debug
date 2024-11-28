@@ -365,54 +365,57 @@ endif
 # adverse qualities; investigation may find these attributable to
 # a single observation.
 
+if ( !( $?ORAC_KEEP ) ) then
+
 # Need to remove each observation's files.  Hence form lists of the
 # unique observations.
-set nlines = `wc $flist`
-set count = 1
-set old_prefix = " "
-while ( $count <= $nlines[1] )
+   set nlines = `wc $flist`
+   set count = 1
+   set old_prefix = " "
+   while ( $count <= $nlines[1] )
 
 # Extract the UT date and observation number from the first line in
 # the file list, which will be the name of the group, since the list
 # date then observation number order.
-   set obs_prefix = `sed -n "${count}p" "$flist" | awk 'BEGIN{ FS = "/" }{print substr($NF,1,19)}'`
-   if ( "$obs_prefix" != "$old_prefix" ) then
+      set obs_prefix = `sed -n "${count}p" "$flist" | awk 'BEGIN{ FS = "/" }{print substr($NF,1,19)}'`
+      if ( "$obs_prefix" != "$old_prefix" ) then
 
-      \rm -f ${obs_prefix}cube*.sdf
-      \rm -f ${obs_prefix}integ.sdf
-      \rm -f ${obs_prefix}iwc.sdf
-      \rm -f ${obs_prefix}reduced*.sdf
-      \rm -f ${obs_prefix}rimg.sdf
-      \rm -f ${obs_prefix}rimg_64.png
-      \rm -f ${obs_prefix}rms??.sdf
-      \rm -f ${obs_prefix}rvr00?.sdf
-      \rm -f ${obs_prefix}rsp.sdf
-      \rm -f ${obs_prefix}rsp*.png
-      \rm -f ${obs_prefix}sp001.sdf
-      \rm -f ${obs_prefix}sp001.png
-      \rm -f ${obs_prefix}spave0*
-      \rm -f ${obs_prefix}raw0*.sdf
-      echo "Remove unwanted observation files beginning with ${obs_prefix}."
-   endif
+         \rm -f ${obs_prefix}cube*.sdf
+         \rm -f ${obs_prefix}integ.sdf
+         \rm -f ${obs_prefix}iwc.sdf
+         \rm -f ${obs_prefix}reduced*.sdf
+         \rm -f ${obs_prefix}rimg.sdf
+         \rm -f ${obs_prefix}rimg_64.png
+         \rm -f ${obs_prefix}rms??.sdf
+         \rm -f ${obs_prefix}rvr00?.sdf
+         \rm -f ${obs_prefix}rsp.sdf
+         \rm -f ${obs_prefix}rsp*.png
+         \rm -f ${obs_prefix}sp001.sdf
+         \rm -f ${obs_prefix}sp001.png
+         \rm -f ${obs_prefix}spave0*
+          \rm -f ${obs_prefix}raw0*.sdf
+         echo "Remove unwanted observation files beginning with ${obs_prefix}."
+      endif
 
-   set old_prefix = $obs_prefix
-   @ count++
-end
+      set old_prefix = $obs_prefix
+      @ count++
+   end
 
-# Remove the unwanted group files.
-\rm -f ${group_prefix}blmask0*.sdf
-\rm -f ${group_prefix}cube*.sdf
-\rm -f ${group_prefix}emis.sdf
-\rm -f ${group_prefix}iwc.sdf
-#\rm -f ${group_prefix}noise.sdf
-#\rm -f ${group_prefix}rimg.sdf
-#\rm -f ${group_prefix}rimg_1024.png
-\rm -f ${group_prefix}rimg_64.png
-\rm -f ${group_prefix}rms??.sdf
-#\rm -f ${group_prefix}rsp*.png
-\rm -f ${group_prefix}rsp.sdf
-\rm -f ${group_prefix}rvr0*.sdf
-\rm -f ${group_prefix}sp001.sdf
-echo "Remove unwanted group files beginning with ${group_prefix}."
-echo " "
-echo " "
+   # Remove the unwanted group files.
+   \rm -f ${group_prefix}blmask0*.sdf
+   \rm -f ${group_prefix}cube*.sdf
+   \rm -f ${group_prefix}emis.sdf
+   \rm -f ${group_prefix}iwc.sdf
+   #\rm -f ${group_prefix}noise.sdf
+   #\rm -f ${group_prefix}rimg.sdf
+   #\rm -f ${group_prefix}rimg_1024.png
+   \rm -f ${group_prefix}rimg_64.png
+   \rm -f ${group_prefix}rms??.sdf
+   #\rm -f ${group_prefix}rsp*.png
+   \rm -f ${group_prefix}rsp.sdf
+   \rm -f ${group_prefix}rvr0*.sdf
+   \rm -f ${group_prefix}sp001.sdf
+   echo "Remove unwanted group files beginning with ${group_prefix}."
+   echo " "
+   echo " "
+endif
