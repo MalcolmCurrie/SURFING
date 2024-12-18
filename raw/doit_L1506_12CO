@@ -1,0 +1,13 @@
+#chpix /jcmtdata/raw/acsis/spectra/20241205/00021/a20241205_00021_03_0001 a20241205_00021_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241127/00024/a20241205_00024_03_0001 a20241127_00024_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241205/00024/a20241205_00024_03_0001 a20241205_00024_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241205/00028/a20241205_00028_03_0001 a20241205_00028_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241205/00031/a20241205_00031_03_0001 a20241205_00031_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241205/00034/a20241205_00034_03_0001 a20241205_00034_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241207/00010/a20241207_00010_03_0001 a20241207_00010_03_0001 mode=file file=12CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20241209/00022/a20241209_00022_03_0001 a20241209_00022_03_0001 mode=file file=20241209_22_12CO.ard
+chpix /jcmtdata/raw/acsis/spectra/20241209/00025/a20241209_00025_03_0001 a20241209_00025_03_0001 mode=file file=20241209_25_12CO.ard
+chpix /jcmtdata/raw/acsis/spectra/20241209/00036/a20241209_00036_03_0001 a20241209_00036_03_0001 mode=file file=20241209_36_12CO.ard
+chpix /jcmtdata/raw/acsis/spectra/20241209/00039/a20241209_00039_03_0001 a20241209_00039_03_0001 mode=file file=20241209_39_12CO.ard
+chpix /jcmtdata/raw/acsis/spectra/20241209/00042/a20241209_00042_03_0001 a20241209_00042_03_0001 mode=file file=20241209_42_12CO.ard
+chpix /jcmtdata/raw/acsis/spectra/20241210/00066/a20241210_00066_03_0001 a20241210_00066_03_0001 mode=file file=12CO_bignoise.ard
