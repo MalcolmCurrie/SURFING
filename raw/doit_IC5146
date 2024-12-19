@@ -1,0 +1,10 @@
+#!/bin/csh -v
+
+# 13CO IC 5146 T2 
+chpix /jcmtdata/raw/acsis/spectra/20231029/00038/a20231029_00038_02_0001 a20231029_00038_02_0001 mode=file file=13CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20231029/00038/a20231029_00038_02_0002 a20231029_00038_02_0002 mode=file file=13CO_bignoise.ard
+
+# 13CO IC 5146 T4 
+chpix /jcmtdata/raw/acsis/spectra/20231031/00026/a20231031_00026_02_0001 a20231031_00026_02_0001 mode=file file=13CO_bignoise.ard
+chpix /jcmtdata/raw/acsis/spectra/20231031/00026/a20231031_00026_02_0002 a20231031_00026_02_0002 mode=file file=13CO_bignoise.ard
+
