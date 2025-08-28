@@ -2,10 +2,10 @@
 """
 SURFING_Full_Cube_All.py
 
-Baseline every spectrum in a 2-D FITS comprising scan rows in an
-observation using a masked Fourier fit.
-For each spectrum, choose the best single Fourier period with an
-integer number of cycles between [min_cycles, max_cycles] across the spectrum.
+Baseline every spectrum in a two-dimensional FITS comprising scan rows
+in an observation using a masked Fourier fit.  For each spectrum,
+choose the best single Fourier period with an integer number of cycles
+between [min_cycles, max_cycles] across the spectrum.
 
 - Build LSRK velocity axis from WCS.
 - For each spectrum:
@@ -20,7 +20,7 @@ integer number of cycles between [min_cycles, max_cycles] across the spectrum.
 - Optionally plot a check figure for a chosen pixel (defaults off).
 
 Usage:
-  python SURFING_Full_Cube_All.py --input cube.fit --outdir /path/to/save
+  python SURFING_Scan_Rows_All.py --input cube.fit --outdir /path/to/save
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from astropy.io import fits
 
 C_MS = 299_792_458.0  # m/s
 
-# --------------------------- Velocity axis helpers ---------------------------
+# --------------------------- Velocity-axis helpers ---------------------------
 
 def _unit_to_kms(values: np.ndarray, unit) -> np.ndarray | None:
     if unit is None:
@@ -47,6 +47,7 @@ def _unit_to_kms(values: np.ndarray, unit) -> np.ndarray | None:
     if u in {"cm/s", "cm s-1", "cm s^-1"}:
         return values / 1e5
     return None
+
 
 def build_velocity_axis(header, n_spec: int) -> np.ndarray:
     """Return velocity [km/s] from WCS; fallback to relative channels if needed."""
@@ -112,21 +113,35 @@ def fit_best_period_baseline(
     # Form a mask that sets the bad values (NaN in the FITS file)
     # to False.
     mask = ~np.isnan(spec)
+    global edge_drop_channels
+    edge_drop_channels = 0
 
-    # Exclude the noisy ends.
-#    mask = np.ones(n, dtype=bool)
-    mask[:edge_drop] = False
-    mask[-edge_drop:] = False
+    # Convert the edge drop from km/s to channels
+    if edge_drop > 0:
+
+        # Calculate the spacing between adjacent channels
+        channel_spacing = np.abs(np.median(np.diff(vel_kms)))
+
+        # Calculate how many channels to drop (rounded down)
+        edge_drop_channels = int(edge_drop // channel_spacing)
+
+        # Apply edge drop by flipping the boundary channels to False
+        if edge_drop_channels > 0:
+            mask[:edge_drop_channels] = False
+            mask[-edge_drop_channels:] = False
+
+    # Mask the exclusion windows.  This should not be needed now if the
+    # emission regions are alreeady masked in the supplied FITS file
+    # (as NanS).
     for lo, hi in exclude_windows:
         mask &= ~((vel_kms >= lo) & (vel_kms <= hi))
-
     
-    # Map velocity to phase over full span (0..2π).
+    # Map the velocity to phase over a full span (0..2π).
     vmin, vmax = float(np.min(vel_kms)), float(np.max(vel_kms))
     L = vmax - vmin if vmax > vmin else 1.0
     phi = 2.0 * np.pi * (vel_kms - vmin) / L
 
-    # Precompute cos/sin for all candidate k values.
+    # Pre-compute cos/sin for all candidate k values.
     ks = np.arange(min_cycles, max_cycles + 1, dtype=int)
     cos_kphi = np.cos(np.outer(ks, phi))  # (K, N)
     sin_kphi = np.sin(np.outer(ks, phi))  # (K, N)
@@ -215,7 +230,7 @@ def main():
         data = hdu0.data
 
     if data.ndim != 2:
-        raise ValueError(f"Expected a 2-D scan-row, spectra; got shape {data.shape}")
+        raise ValueError(f"Expected a two-dimensional scan-row spectra; got shape {data.shape}")
 
     # Normalize to [spec, row] for processing.
     spec_axis, row_axis = detect_axes_order(data, header)
@@ -263,7 +278,7 @@ def main():
     fits.PrimaryHDU(data=out_data, header=header).writeto(out_path, overwrite=True)
     print(f"[WRITE] Baseline-subtracted array saved to: {out_path}")
 
-    # Optional check plot
+    # Create an optional plot to check the quality of the fitting.
     if args.plot_check:
         r0 = int(args.check_row)
         spec_orig = rowspec[:, r0].astype(float)
