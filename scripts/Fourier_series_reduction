@@ -1,0 +1,281 @@
+#!/bin/csh
+#+
+#  Name:
+#     Fourier_series_reduction
+
+#  Purpose:
+#     Process a SURFING observation with Fourier-series fit across emission gaps.
+
+#  Language:
+#     Unix C-shell
+
+#  Invocation:
+#     Fourier_series_reduction species region [tile] [debug]
+
+#  Description:
+#     This runs two SURFING ORAC-DR reductions for the given target (including
+#     tile name).  On the first run it creates scmds files of smoothing
+#     standing waves along each scan row.  These are converted to FITS format
+#     and supplied to Fourier-series fitting Python code.  The result fits
+#     are converted back to NDFs to be used in the repeated SURFING
+#     reduction in order to interpolate across emission gaps in the
+#     estimated standing-wave spectra.  The results are filed into
+#     region-based subdirectories.
+
+#  Arguments:
+#     species
+#        The spectral-line species: C18O or 13CO or 12CO (aka CO) ["12CO"]
+#     region
+#        The name of the star-forming region
+#     tile
+#        The tile number  [1]
+#     debug
+#        If true, run oracdr debug mode.  It defaults to false if 
+#        supplied value is not 1 (true) or 0 (false).  [0]
+#     -bad
+#        If supplied, it is a colon-separated list of bad receptors.
+
+#  Examples:
+#     Fourier_series_reduction 13CO NGC1333 3 
+#        Produces reduced 13CO products for NGC 1333 Tile 3.
+#     Fourier_series_reduction C18O IC5146 4 1 -bad HU1U
+#        Produces reduced C18O products for IC 5146 Tile4 with
+#        debugging.  Receptor HU1U is excluded from the reductions.
+
+#  Notes:
+#     -  It uses a stable build to get recent fixes yet offers stability if 
+#     /stardev is rebuilt.
+#     -  The recipes parameters come from the file
+#     /surveys/surfing/recpars/recpars_{species}_{region}_$T{tile}.ini
+#     or  /surveys/surfing/recpars/recpars_{species}_{region}.ini if tile is 0,
+#     substituting the supplied region, species, and tile tokens, provided a
+#     region-specific set is available. Otherwise parameters are taken from
+#     the generic recpars_SURFING.ini.  An example is
+#     /surveys/surfing/recpars/recpars_13CO_L1495_T3.ini
+#     -  Lists of the files to process in each region are stored in files of
+#     the form /surveys/surfing/filelists/files_{species}_{region}.list or
+#     /surveys/surfing/filelists/files_{species}_{region}_T{tile}.list,
+#     depending on whether there are tiles within the region, and where the
+#     tokens are the same as for the recipe-parameter files.  The equivalent
+#     example for 13CO is /surveys/surfing/filelists/files_13CO_L1495_T3.list
+#     -  The -bad value is not validated.
+
+#  Output:
+#     The final NDF products have the prefix  SURFING_<S>_<<R>_<T>_
+#     where S is he species, R is the region and T is the tile number.
+#     but the <T>_ is omitted if there are no tiles. For instance the name
+#     prefix for the first example above would be "SURFING_C18O_NGC1333_T3_".
+#     The NDF products are:
+#     -  the reduced spectral cube has suffix CUBE;
+#     -  an integ (zero-order moment) collapsed image with an INTEG suffix;
+#     -  a noise image having a NOISE suffix;
+#     -  a 0.0833 km/s velocity rebinned cube with suffix CUBE_REBIN
+#        (C18O only); and
+#     -  the average spectrum hsaving the SPECTRUM suffix.
+#
+#     The following non-NDFs are created too:
+#     -  the quality-assurance log with suffix log.qa;
+#     -  the index of bad receptors found during QA checks, if one is
+#        created, with suffix bad_receptors_qa;
+#     -  the 256-pixel representative image with suffix rimg_256.png; and
+#     -  the 256-pixel plot of the representaitve spectrum having suffix 
+#        rsp_256.png.
+#     These have the same prefix as the NDFs.
+#
+#  Prior Requirements:
+
+#  Deficiencies:
+#     - Does not exit cleanly if the pipeline fails.
+
+#  Copyright:
+#     Copyright (C) 2025 Science and Technology Facilities Council.
+#     All Rights Reserved.
+
+#  Licence:
+#     This program is free software; you can redistribute it and/or
+#     modify it under the terms of the GNU General Public License as
+#     published by the Free Software Foundation; either Version 3 of
+#     the License, or (at your option) any later version.
+#
+#     This program is distributed in the hope that it will be
+#     useful, but WITHOUT ANY WARRANTY; without even the implied
+#     warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+#     PURPOSE. See the GNU General Public License for more details.
+#
+#     You should have received a copy of the GNU General Public License
+#     along with this program; if not, write to the Free Software
+#     Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
+#     02110-1301, USA.
+
+#  Authors:
+#     MJC: Malcolm J. Currie (RALSpace)
+#     {enter_new_authors_here}
+
+#  History:
+#     2025 October 11 (MJC):
+#        Original version.
+#     {enter_further_changes_here}
+
+#-
+
+#  Obtain argument value.
+#  ======================
+
+#  Initialize shell variables.
+set tile = 0
+set species = "C18O"
+set oracdr_debug = 0
+
+#  Check that a region was supplied.
+if ( $#argv < 2 ) then
+   echo "Usage: surfing_run species region [tile]"
+   exit
+endif
+
+#  Process each of the arguments to the script.
+if ( $#argv > 0 ) then
+   set species = $argv[1]
+   if ( ! ( $species == "C18O" || $species == "13CO" || \
+            $species == "12CO" || $species == "CO" ) ) then
+      echo "Unknown species ($species) supplied. Exiting."
+      exit
+   endif 
+   shift argv
+endif
+
+if ( $#argv > 0 ) then
+   set region = $argv[1]
+   shift argv
+endif
+
+set tile = 0
+if ( $#argv > 0 ) then
+   set tile = $argv[1]
+   shift argv
+endif
+
+if ( $#argv > 0 ) then
+   set oracdr_debug = $argv[1]
+   if ( ! ( $oracdr_debug == 1 || $oracdr_debug == 0 ) ) then
+       set oracdr_debug = 0
+   endif 
+endif
+
+
+#  Process the keyword argument to the script.
+set bad_receptor = "index"
+set args = ($argv[1-])
+while ( $#args > 0 )
+   switch ($args[1])
+   case -bad:      # Bad receptors
+      shift args
+      set bad_receptor = $args[1]
+      set bad_receptor = "${bad_receptor}:index"
+      shift args
+      breaksw
+   case *:          # Rubbish disposal
+      shift args
+      breaksw
+   endsw
+end
+
+setenv SURFING /surveys/surfing
+setenv SURFING_REGION $SURFING/reduced/$region
+set olddir = `pwd`
+cd $SURFING/work_fourier/
+
+# Remove old files.
+# =================
+
+# Do not want the old scmds files.
+\rm -f a20*scmds*.sdf
+
+# Enable Starlink commands.
+source /home/mjc/bin/stardev
+
+# Run the pipeline.
+# =================
+touch reductions.log
+$SURFING/scripts/surfing_run $species $region $tile $oracdr_debug >> reductions.log
+
+# Move the scmds files for each observation to their own location
+# grouped by region and tile for processing and organised storage.
+mv a20*scmd*.sdf $SURFING_REGION/scmds/T$tile
+cd $SURFING_REGION/scmds/T$tile
+rm *.fit
+
+# Fit Fourier series to two-dimensional spectra.
+# ==============================================
+
+# This needs FITS files, so convert the smoothed standing-wave spectra.
+$CONVERT_DIR/ndf2fits \*scmds\* \* prohis proexts comp=d
+
+# Process each observation's scan rows.
+foreach f ( a20*scmds*.sdf )
+   set ndf = $f:r
+   echo "Fitting Fourier series to the standing waves in $ndf."
+
+# Find the mid-row of the standing-wave spectra.
+   $KAPPA_DIR/ndftrace $ndf > /dev/null
+#   $KAPPA_DIR/parget lbound\(1\) ndftrace
+#   set lower = ‘$KAPPA_DIR/parget lbound\(1\) ndftrace‘
+#   set upper = ‘$KAPPA_DIR/parget ubound\(1\) ndftrace‘
+#   @ middlerow = ( $lower + $upper ) / 2
+   set middlerow = 0
+
+# Perform the Fourier-series fit.
+   /opt/conda/bin/python3.10 $SURFING/scripts/SURFING_Scan_Rows_All_iter.py \
+     --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 --edge_drop 10 \
+     --shift 1.0 --plot_check --check_row $middlerow
+end
+
+# Make NDF copies of all the Fourier-series fits.
+$CONVERT_DIR/fits2ndf \*Fourier_fit\*.fit \*
+
+# Interpolate across weird large values roduced by the Python script,
+# creating a clean Fourier_fit file.
+$KAPPA_DIR/thresh a2\*Fourier_fit\* thrlo=-10 newlo=bad thrhi=10 newhi=bad out="*|_fit|_th|"
+$KAPPA_DIR/ndfcopy in=a2\*Fourier_fit\* out="*|_fit|_badfit|"
+$KAPPA_DIR/fillbad in=a20\*Fourier_th\* out="*|_th|_fit|" niter=6 size="[0,5]"
+
+cp -p *Fourier_fit*.sdf $SURFING/work_fourier/
+cd $SURFING/work_fourier/
+
+# Temporarily edit the recipe-parameter file.  Look to see if there is a
+# tile-specific set of recipe parameters, otherwise use the overall set
+# for the region.  Retain the original file to be restored after the
+# second pipeline pass that uses the Fourier-series fits for
+# interpolation across emission velocities.
+set recpar = "$SURFING/recpars/recpars_${species}_${region}_T${tile}.ini"
+if ( ! -e $recpar ) then
+   set recpar = "$SURFING/recpars/recpars_${species}_${region}.ini"
+endif
+
+# Edit the recpars to access the Fourier-series, whilst retaining the
+# original file that is restored after the second ORAC-DR reduction.
+echo " Edit the recpar to use Fourier series interpolation."
+sed -i.retain 's/STANDING_WAVE_FOURIER_SERIES = 0/STANDING_WAVE_FOURIER_SERIES = 1/' $recpar
+
+$SURFING/scripts/surfing_run $species $region $tile $oracdr_debug >> reductions.log
+
+mv ${recpar}.retain $recpar
+
+# Store the ancillary reduced products, and remove intermediate files.
+echo "\nStore ancillary files in $SURFING_REGION subdirectories.\n"
+mv a*noise.sdf ga*noise.sdf  $SURFING_REGION/noise/
+mv a*rimg* ga*rimg* $SURFING_REGION/images/
+mv a*rsp* ga*rsp* $SURFING_REGION/rsp/
+mv ga*integmask.sdf $SURFING_REGION/integmask/
+mv a*scmdf* $SURFING_REGION/scmds/T$tile/
+
+\rm a*scmds*
+\rm a*Fourier_fit*.sdf
+\rm a*Fourier_th.sdf
+
+# Make FITS versions of the products for non-Starlink users.
+echo "Make FITS copies of the NDF products."
+$CONVERT_DIR/ndf2fits SURFING\*.sdf \* prohis proexts
+mv SURFING* $SURFING_REGION
+
+# Restore the original working directory.
+cd $olddir
