@@ -23,7 +23,7 @@ software, the creation of files that direct the reduction, and how to
 run the pipeline,  There are descriptions of the additional recipe
 parameters required to mitigate standing waves in the '\={U}'\={u}
 observations.  It also describes a bash script that packages the
-setup, runs the pipeline, and marshalls the resulting data products.
+setup, runs the pipeline, and marshals the resulting data products.
 }
 % ? End of document identification
 
@@ -170,7 +170,7 @@ If set true \texttt{0}, it will attempt to use the three-dimensional
 position-position-velocity (PPV) emissions masks to exclude those
 regions from forming the median background spectrum in each scan line.
 This is used to find approximate standing wave spectra, which can
-later be refined using a three-dimensional mask.  See \newline
+later be refined using a three-dimensional mask.  See
 \texttt{STANDING\_WAVE\_REFINE}.
 
 \item \texttt{STANDING\_WAVE\_EMISSION\_REGIONS}
@@ -197,11 +197,11 @@ kernel is supplied, 1 is added.
 
 Enabling this parameter creates more-accurate standing-wave spectra,
 especially for cases where the emission spans all of one or more scan
-rows.  It creates a new group PPV cube from the standing-wave -subtracted
+rows.  It creates a new group PPV cube from the standing-wave-subtracted
 spectral cubes from which a three-dimensional mask is
 created.  This mask has the potential to include more spectra into the
 median spectrum in a scan row provided the emission is at different
-velocities across the row.  Thus set this to true (\texttt{1}) is
+velocities across the row.  Thus setting this to true (\texttt{1}) is
 strongly recommended.
 
 While application of a three-dimensional mask is a normal part of the
@@ -344,7 +344,7 @@ The processing log, set by \texttt{-log f}, is to a text file
 \texttt{.oracdr}<process\_id>.  The default for the log option is,
 however, \texttt{-log fx}, which additionally displays the processing
 steps within an X window.  This display also has subsections that report
-warnings and errors, and sliders for navigation.
+warnings and errors, and each having a slider for navigation.
 
 The \texttt{-onegroup} option forces a set of observations, such as
 ones taken on different nights, to be regarded as a single group to be
@@ -369,18 +369,18 @@ products, and another for the group products, which are derived by
 combining all the selected observations that meet quality-assurance
 criteria. 
 
-The individual observation products have name of the form
+The individual observation products have names of the form
 \begin{verbatim}
    a<utdate>_<observation>_<subsystem>_<product>.sdf
 \end{verbatim}
-where <observation> is a five-digit observation number with leading
-zeroes, and <subsystem> is the spectral subsystem with a leading zero.
-The \texttt<product> is elaborated below in the descriptions of each
-of the major output files.
+where \texttt{<observation>} is a five-digit observation number with
+leading zeroes, and \texttt{<subsystem>} is the spectral subsystem
+with a leading zero. The \texttt<product> is elaborated below in the
+descriptions of each of the major output files.
 
-The group files begin with \texttt{ga}.  The <observation> and
-<susbsytem> omit leading zeroes, and are taken from the first
-observation listed in the file you supplied to ORAC-DR.
+The group files begin with \texttt{ga}.  The \texttt{<observation>} and
+<subsystem> omit leading zeroes, and are taken from the first
+observation listed in the file that you supplied to ORAC-DR.
 
 The main reduced products are listed below.  First are the NDFs.
 \begin{itemize}
@@ -422,19 +422,19 @@ The product is \texttt{integ}.
 
 \item The first-moment image
 
-This is an intensity-weighted velocity maps.  The product name
+This is an intensity-weighted velocity map.  The product name
 is \texttt{iwc}.
 
 \item Noise map
 
-The product is \texttt{noise}.
+The noise at each spatial pixel,  The product is \texttt{noise}.
 
 \end{itemize}
 
 The following are the main non-NDF pipeline products.
 
 \begin{itemize}
-\item Representative image and spectra graphics
+\item Representative image and spectrum graphics
 
 The product name with be \texttt{rimg\_<size>} or \texttt{rsp\_<size>}
 for the image or spectra respectively, where \texttt{<size>} is one of
@@ -457,7 +457,7 @@ This can be converted to a PNG with LINPLOT.
 
 Theses are the RMS noise levels in the line-free lower and upper 10% of the
 frequency bounds (after end trimming).  The product name is \texttt{rmslo} or
-\texttt{rmshi}.
+\texttt{rmshi}, respectively.
 
 \item Quality-assurance log
 
@@ -466,7 +466,7 @@ assurance properties and checks made by the pipeline.
 
 \item Processing log
 
-This text file records the processing by the recipe,
+This text file records the processing steps by the recipe,
 
 \end{itemize}
 
@@ -476,18 +476,18 @@ group products, but for the individual observations.
 
 There are some other special log files that are appended after each
 ORAC-DR.  One is such \texttt{log.noisestats}, which records the noise
-prperties of the observation and group spectral cubes.  This has
+properties of the observation and group spectral cubes.  This has
 proved to be useful to compare the noise for different tiles, to plan
-which tiles need more repeats.
+which tiles needed more repeats.
 
 \section{Packaged script}
 
-The author has a bash script, which simplify the reductions and
+The author has created a bash script, which simplify the reductions and
 marshalling of the main product files, renaming then into 
 more-meaningful names, which include the target name, the species, and
 a clear product identification, such as \texttt{CUBE} for the PPV
 cube. It also removes most of the residual, but unwanted, files. Its
-prologue comntins detailed documentation that includes the naming
+prologue contains detailed documentation that includes the naming
 scheme for the products.
 
 This \texttt{surfing\_run.sh} script can be found in the
@@ -521,7 +521,7 @@ you stored \texttt{surfing\_run.sh} is on your PATH.  Then to reduce
 the data for source \texttt{<target>}, spectral species
 \texttt{<species>}, and optional tile number \texttt{<tile>}, invoke
 the script with the parameters in this order (these are positional,
-not keyword, command-line arguments. 
+not keyword, command-line arguments). 
 
 \begin{verbatim}
    surfing_run.sh <species> <target> <tile>
@@ -538,9 +538,10 @@ file-naming constraints.  The script currently expects the
 recipe-parameter file's name to be
 \texttt{recpars\_<species>\_<target>.ini}; and the file list to be
 called \texttt{files\_<species>\_<target>\_T<tile>.list>}, or if there
-are no tiles, just \texttt{files\_<species>\_<target>.ini}.
+are no tiles, just \texttt{files\_<species>\_<target>.ini}.  The
+symbols are as defined earlier.
 
-Here's the output prcessing two observations of the above example.
+Here's the output processing two observations of the above example.
 \begin{verbatim}
 $ /surveys/surfing/scripts/surfing_run.sh 13CO L1495 2                                    
 Using Starlink software in /star-2025A
