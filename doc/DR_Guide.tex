@@ -41,9 +41,7 @@ setup, runs the pipeline, and marshalls the resulting data products.
 
 \section{Heterodyne data reduction with Starlink}
 
-\htmladdnormallink{Starlink Cookbook
-20}{https://starlink.eao.hawaii.edu/docs/sc20.htx/sc20.html}
-%\xref{Starlink Cookbook 20}{sc20}{}
+\xref{Starlink Cookbook 20}{sc20}{}
 is a practical overview of heterodyne reduction with Starlink software, should you
 have questions not addressed in this document.  A more-detailed
 description of the underlying techniques applied can be found
@@ -82,7 +80,7 @@ underscore, for instance, \_REMOVE\_STANDING\_WAVE\_ and
 \label{se:rawdata}
 
 This guide assumes that you already have downloaded the raw data from
-\addhtmlnormalink{CADC}{https://www.starlink.ac.uk/docs/sc20.htx/sc20ch12.html},
+\htmladdnormallink{CADC}{https://www.starlink.ac.uk/docs/sc20.htx/sc20ch12.html},
 or the SURFING \htmladdnormallink{CANFAR}{https://github.com/Starlink/starlink}
 storage.
 
@@ -230,11 +228,12 @@ subtracted.
 
 The recipe parameters and the code that use them described in the
 previous section attempt to fit a smooth function across the emission
-gaps, but the original (as devised for the MAJORS survey) the
-interpolating application expects a narrow gap.  Many of the SURFING
-spectra have a broad gap that encompasses more than one wave period.
-Such gaps will not be well approximated, just where the removal of the
-standing waves is most important.
+gaps (\xref{KAPPA:FILLBAD}{sun95}{FILLBAD}).
+but the original (as devised for the MAJORS survey) the interpolating
+application expects a narrow gap.  Many of the SURFING spectra have a
+broad gap that encompasses more than one wave period. Such gaps will
+not be well approximated, just where the removal of the standing waves
+is most important.
 
 An alternative approach under development is to model the PPV's masked
 spectra using Fourier-series fits, and then paste the portions of the
@@ -362,7 +361,8 @@ files containing processing or quality-assurance logs.  The NDF is a
 hierarchical format that permits complex and related data structures
 to be stored within a single file.  Unlike FITS it offers
 non-sequential access to the components.  These can be converted to
-FITS using the CONVERT package command NDF2FITS.
+FITS using the CONVERT package command
+\htmladdnormallink{NDF2FITS}{https://starlink.eao.hawaii.edu/docs/sun55.htx/sun55ss14.html}.
 
 The NDFs naming takes two formats: one for individual observation's
 products, and another for the group products, which are derived by
