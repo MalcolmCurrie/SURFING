@@ -2,7 +2,7 @@
 
 % ? Specify used packages
 \usepackage{graphicx}        %  Use this one for final production.
-% \usepackage[draft]{graphicx} % Use this one for drafting. ? End of specify 
+% \usepackage[draft]{graphicx} % Use this one for drafting. ? End of specify
 % used packages
 
 % -----------------------------------------------------------------------------
@@ -12,15 +12,15 @@
 \stardocsource    {sc\stardocnumber}
 \stardocnumber    {1}
 \stardocauthors   {Malcolm J.\ Currie}
-\stardocdate      {2026 January 27}
+\stardocdate      {2026 May 7}
 \stardoctitle     {Reducing SURFING data with ORAC-DR}
-\stardocversion   {1.0}
+\stardocversion   {1.1}
 \stardocmanual    { }
-\stardocabstract  {This document is a brief summary of how to 
+\stardocabstract  {This document is a brief summary of how to
 reduce SURFING tiles with the ORAC-DR pipeline, using a modified
 REDUCE\_SCIENCE\_NARROWLINE\_ recipe.  It includes where to obtain the
 software, the creation of files that direct the reduction, and how to
-run the pipeline,  There are descriptions of the additional recipe
+run the pipeline.  There are descriptions of the additional recipe
 parameters required to mitigate standing waves in the '\={U}'\={u}
 observations.  It also describes a bash script that packages the
 setup, runs the pipeline, and marshals the resulting data products.
@@ -41,14 +41,16 @@ setup, runs the pipeline, and marshals the resulting data products.
 
 \section{Heterodyne data reduction with Starlink}
 
-\xref{Starlink Cookbook 20}{sc20}{}
+\htmladdnormallink{Starlink Cookbook
+20}{https://starlink.eao.hawaii.edu/docs/sc20.htx/sc20.html}
+%\xref{Starlink Cookbook 20}{sc20}{}
 is a practical overview of heterodyne reduction with Starlink software, should you
 have questions not addressed in this document.  A more-detailed
 description of the underlying techniques applied can be found
 in the Jenness et al. 2015 paper \htmladdnormallink{\textit{Automated reduction of sub-millimetre single-dish
 heterodyne data from the James Clerk Maxwell Telescope using ORAC-DR}}{https://doi.org/10.1093/mnras/stv1545}.
 
-\section{Obtaining the software} 
+\section{Obtaining the software}
 \label{se:getstar}
 
 Download the most-appropriate version of Starlink for your operating system.
@@ -64,13 +66,13 @@ following the build instructions in the
 
 Note the 2025A release does not include the standing-wave correction code.
 There is a tar ball of revised or additional ORAC-DR primitives used
-for this purpose,  It is currently held at 
+for this purpose,  It is currently held at
 \htmladdnormallink{CANFAR}{https://www.canfar.net/storage/arc/list/projects/SURFING/MJC/software/}
 or may be obtained from the author.  In the former case, you will need
 a CADC username and permissions to access the SURFING files stored
 there.  Unpack this in a convenient directory.
 
-The primitives have names in capitals that begin and end in an 
+The primitives have names in capitals that begin and end in an
 underscore, for instance, \_REMOVE\_STANDING\_WAVE\_ and
 \_SUBTRACT\_SCAN\_LINE\_STANDING\_WAVE\_.
 
@@ -111,13 +113,13 @@ subsystems should not be mixed in a reduction.
 \subsection{Recipe parameters}
 \label{se:recpars}
 
-Create a recipe parameter text file.  Examples 
+Create a recipe parameter text file.  Examples
 \texttt{recpars\_13CO\_L1495.ini} and \newline
 \texttt{recpars\_CO18\_L1495.ini}
-are included in the same CANFAR directory as the primitives. 
+are included in the same CANFAR directory as the primitives.
 
 The recipe name for which the parameters apply appears before the
-parameter settings within brackets. 
+parameter settings within brackets.
 
 \begin{verbatim}
    [REDUCE_SCIENCE_NARROWLINE]
@@ -135,13 +137,13 @@ parameters that address standing waves.
 Here is an example set of parameters for tackling the standing waves.
 
 \begin{verbatim}
-   
+
    # U'u standing waves
    # ------------------
-   # The integ mask initial filtering is set, but in practice 
-   # emission fills the region.  The emission regions' parameter 
-   # is set as well, but even if this is absent, a decent result 
-   # is found automatically using the pipeline's baseline mask. 
+   # The integ mask initial filtering is set, but in practice
+   # emission fills the region.  The emission regions' parameter
+   # is set as well, but even if this is absent, a decent result
+   # is found automatically using the pipeline's baseline mask.
    # A narrow smooth gives the lowest baseline noise.  Set
    # the refine mode (although it is the default) to iterate to
    # a better subtraction.
@@ -159,17 +161,17 @@ the following explanations into context.
 
 \begin{itemize}
 
-\item \texttt{STANDING\_WAVE} 
+\item \texttt{STANDING\_WAVE}
 
 This should be set to \texttt{1}, meaning the recipe will attempt to
 remove the standing waves.
 
 \item \texttt{STANDING\_WAVE\_EMISSION\_MASK}
 
-If set true \texttt{0}, it will attempt to use the three-dimensional
+If set true \texttt{1}, it will attempt to use the three-dimensional
 position-position-velocity (PPV) emissions masks to exclude those
 regions from forming the median background spectrum in each scan line.
-This is used to find approximate standing wave spectra, which can
+This is used to find approximate standing-wave spectra, which can
 later be refined using a three-dimensional mask.  See
 \texttt{STANDING\_WAVE\_REFINE}.
 
@@ -183,7 +185,21 @@ the standing waves, and must be interpolated across.  This recipe
 parameter only applied if \texttt{STANDING\_WAVE\_EMISSION\_MASK} is
 false (\texttt{0}).
 
-\item \texttt{STANDING\_WAVE\_SMOOTH} 
+\item \texttt{STANDING\_WAVE\_INTERPOLATE}
+
+If set true (\texttt{1}), there will be interpolation across scan
+rows, whose spectra all contain emission.
+
+\item \texttt{STANDING\_WAVE\_INTERPOLATE\_WIDTH}
+
+The initial scale length for the
+(\htmladdnormallink{KAPPA:FILLBAD's}{https://www.starlink.ac.uk/star/docs/sun95.htx/sun95ss49.html}
+smooth interpolation measured in spectral channels.  Best results are
+expected when this is a half the width of a gap, although its value is
+not critical.  It is ignored if no interpolation is requested, or a
+Fourier-series interpolation is chosen.  The default is 5 channels.
+
+\item \texttt{STANDING\_WAVE\_SMOOTH}
 
 The size of the kernel in channels to block smooth the median spectra
 in each scan row.  It should be at least 3, and odd.  If this is
@@ -210,17 +226,19 @@ presence of standing waves, as it detects the standing-wave peaks,
 thus the initial phase to remove the bulk of the standing waves is
 essential.  The new mask may be applied to the original spectral
 cubes, or to those with the first estimate of the standing waves
-subtracted. 
+subtracted.
 
 \item \texttt{STANDING\_WAVE\_REFINE\_SOURCE}
 
-This decides which source PPV cube is refined.  The default is
-\texttt{Original} (may be abbreviated to \texttt{O}), where the
-original PPV cube is reused.  The alternative is \texttt{Corrected}
-(may be abbreviated to \texttt{C}), where the standing-wave filtered
-PPV is refined.  In both methods, each PPV has an improved emission
-mask, thanks to the initial estimate of the standing waves being
-subtracted.
+If the \texttt{STANDING\_WAVE\_REFINE} option is enabled, this
+decides which source position-position-velocity cube is refined.  The
+default is \texttt{Original} (may be abbreviated to \texttt{O}),
+where the original PPV cubes are reused.  The alternative is
+\texttt{Corrected} (may be abbreviated to \texttt{C}), where the
+standing-wave filtered PPV is refined.  In both methods, each PPV has
+an improved emission mask, thanks to the initial estimate of the
+standing waves being subtracted. If any other value is supplied, the
+default is assumed.
 
 \end{itemize}
 
@@ -228,7 +246,8 @@ subtracted.
 
 The recipe parameters and the code that use them described in the
 previous section attempt to fit a smooth function across the emission
-gaps (\xref{KAPPA:FILLBAD}{sun95}{FILLBAD}).
+gaps (\htmladdnormallink{KAPPA:FILLBAD
+task}{https://www.starlink.ac.uk/star/docs/sun95.htx/sun95ss49.html}),
 but the original (as devised for the MAJORS survey) the interpolating
 application expects a narrow gap.  Many of the SURFING spectra have a
 broad gap that encompasses more than one wave period. Such gaps will
@@ -242,17 +261,21 @@ match the empirically determined parts of the standing-wave spectra,
 some blending is needed at the joins.
 
 At present, the Fourier method does require two passes of the
-pipeline.  First no standing-wave correction is made in order to
-generate the spectra along scan rows that still have the waves.  These
+pipeline. First no standing-wave correction is made in order to
+generate the spectra along scan rows that still have the waves. These
 are converted to FITS for some Python code to make a Fourier series
 fit to each spectrum, which are then stored in a new FITS file, later
-converted to NDF.  A second pass of ORAC-DR then corrects for the
-standing waves, merging the recipe's determination of the pattern in
+converted to NDF. A second pass of ORAC-DR then corrects for the
+standing waves, merging the recipe’s determination of the pattern in
 the non-emission velocities with the Fourier-series fit across
-emission gaps.  This can work, but sometimes the fitting code explodes
-and generates lots of spurious very large numbers.  Thus far these
-seem to be away from the emission velocities, and thus could be masked
-and filled by the smooth interpolation.
+emission gaps. This can work, but sometimes the fitting code explodes
+and generates lots of spurious very large numbers. The origin of these
+values is unknown. Thus far, the good news is that these seem to be
+located away from the emission velocities. Initial tests indicate that
+these can be masked, and since they span only a few at most contiguous
+channels, they can be filled by the smooth interpolation. Writing a
+new Starlink application to perform the fitting will more than halve
+the reduction time and be more convenient.
 
 Here is a list of the additional recipe parameters for the second pas
 to incorporate the Fourier-series fit.
@@ -265,7 +288,7 @@ If set true (\texttt{1}), any interpolation across emission that is
 present in all spectra in a scan row, uses a pre-computed
 Fourier-series fit to the standing waves in a spectral cube reduced
 without standing-wave correction, from which the gaps are filled.
-There should be a Fourier-fit file for each observation, each 
+There should be a Fourier-fit file for each observation, each
 comprising one row for each scan row.
 
 \item \texttt{STANDING\_WAVE\_FOURIER\_SUFFIX}
@@ -367,7 +390,7 @@ FITS using the CONVERT package command
 The NDFs naming takes two formats: one for individual observation's
 products, and another for the group products, which are derived by
 combining all the selected observations that meet quality-assurance
-criteria. 
+criteria.
 
 The individual observation products have names of the form
 \begin{verbatim}
@@ -387,7 +410,7 @@ The main reduced products are listed below.  First are the NDFs.
 \item The group spectral (PPV) cube(s).
 
 The product is \texttt{reduced001}.  An example for a $^{13}$CO cube
-is \newline \texttt{ga20240920\_87\_2\_reduced001.sdf}. 
+is \newline \texttt{ga20240920\_87\_2\_reduced001.sdf}.
 
 If you have chosen to tile, that is to break the PPV cube into smaller
 sections, which is achieved by setting the TILE recipe parameter to
@@ -406,8 +429,8 @@ match another survey or species. In the SURFING case, the C$^{18}$O is
 observed at half the resolution of $^{12}$CO and $^{13}$CO.  To match
 them set
 \begin{verbatim}
-REBIN = 0.0833
-\end{verbatim} 
+   REBIN = 0.0833
+\end{verbatim}
 in the recipe parameter files for C$^{18}$O.  In this case
 \texttt{<product>}
 would be \texttt{0p08bin001}.  Note that the new scale is formatted
@@ -483,7 +506,7 @@ which tiles needed more repeats.
 \section{Packaged script}
 
 The author has created a bash script, which simplify the reductions and
-marshalling of the main product files, renaming then into 
+marshalling of the main product files, renaming then into
 more-meaningful names, which include the target name, the species, and
 a clear product identification, such as \texttt{CUBE} for the PPV
 cube. It also removes most of the residual, but unwanted, files. Its
@@ -494,24 +517,32 @@ This \texttt{surfing\_run.sh} script can be found in the
 \htmladdnormallink{software
 directory}{https://www.canfar.net/storage/arc/list/projects/SURFING/MJC/software/}
 or may be obtained from the author.  In order to run the script in your local
-storage there are four environment variables that need to be set. 
+storage there are four environment variables that need to be set.
 \begin{itemize}
 
 \item \texttt{ORAC\_PRIMITIVES}
 The location where you unpacked the additional and revise ORAC-DR
 primitives.
 
+This is not to be confused with \texttt{ORAC\_PRIMITIVE\_DIR} used by
+the \texttt{oracdr} command, although they appear to serve the same
+function. In the packaged script, \texttt{ORAC\_PRIMITIVES} will
+indeed be copied to the regular \texttt{ORAC\_PRIMITIVE\_DIR}, but
+only \emph{after} the \texttt{oracdr\_acsis} command is invoked,
+otherwise \texttt{ORAC\_PRIMITIVE\_DIR} would be reset.
+
 \item \texttt{ORAC\_STAR}
-This should point to a bash script that invokes the two Starlink startup
-instructions to define \texttt{STARLINK\_DIR} and to set up Starlink
-commands, as given in Section~\ref{se:prepare} for bash.
+This should point to a bash script that invokes
+the two Starlink startup instructions to define \texttt{STARLINK\_DIR}
+and to set up Starlink commands, as given in Section~\ref{se:prepare}
+for bash.
 
 \item \texttt{SURFING\_FILELISTS}
 This should point to the directory where the files that list the raw
 NDFs for a target and species are stored.
 
 \item \texttt{SURFING\_RECPARS}
-This should point to the directory where your recipe-parameter files 
+This should point to the directory where your recipe-parameter files
 are located.
 
 \end{itemize}
@@ -521,7 +552,7 @@ you stored \texttt{surfing\_run.sh} is on your PATH.  Then to reduce
 the data for source \texttt{<target>}, spectral species
 \texttt{<species>}, and optional tile number \texttt{<tile>}, invoke
 the script with the parameters in this order (these are positional,
-not keyword, command-line arguments). 
+not keyword, command-line arguments).
 
 \begin{verbatim}
    surfing_run.sh <species> <target> <tile>
@@ -543,22 +574,22 @@ symbols are as defined earlier.
 
 Here's the output processing two observations of the above example.
 \begin{verbatim}
-$ /surveys/surfing/scripts/surfing_run.sh 13CO L1495 2                                    
+$ /surveys/surfing/scripts/surfing_run.sh 13CO L1495 2
 Using Starlink software in /star-2025A
 
      Default output directory (/jcmtdata/reduced/acsis/20240922) does not exist.
      Assuming current directory.
- 
+
      ORAC Data Reduction Pipeline -- (ORAC-DR Version 8eafee5e31a2)
      Configured for instrument ACSIS
- 
+
      Type "oracdr -man" for usage
      Type 'showme sun260' to browse the hypertext documentation
- 
+
 
  Raw data will be read from /jcmtdata/raw/acsis/spectra/20240922
  Reduced data will appear in /surveys/surfing/work
- 
+
 +++++++++ For online ACSIS reduction use oracdr -loop flag -skip +++++++++
 
 For comments specific to ACSIS data reduction mail helpdesk@eaobservatory.org
@@ -567,7 +598,7 @@ For problems with the ORAC-DR system mail oracdr@eaobservatory.org
 
 
 Running ORAC‑DR with the following command:
-/star-2025A/Perl/bin/perl /star-2025A/bin/oracdr/src/bin/oracdr -ut 20240922 -batch 
+/star-2025A/Perl/bin/perl /star-2025A/bin/oracdr/src/bin/oracdr -ut 20240922 -batch
 -files /surveys/surfing/filelists/files_13CO_L1495_T2.list -nodisplay -log f
 -recpars /surveys/surfing/recpars/recpars_13CO_L1495.ini -calib bad_receptors=index
 -onegroup REDUCE_SCIENCE_NARROWLINE
