@@ -316,9 +316,9 @@ def main():
 
     # Move axes back to original order and write FITS file.
     out_data = np.moveaxis(out_rowspec, 0, spec_axis)
-    out_name = Path(str(in_path).replace('scmds001', 'Fourier_fit'))
-#    out_name =f"{in_path.stem}_Fourier_fit{in_path.suffix}"
+    out_name = Path(str(in_path).replace('scmds0', 'Fourier_fit0'))
     out_path = out_dir / out_name
+    print(f"[DEBUG] output name is {out_name}") 
     fits.PrimaryHDU(data=out_data, header=header).writeto(out_path, overwrite=True)
     print(f"[WRITE] Baseline-subtracted array saved to: {out_path}")
 
