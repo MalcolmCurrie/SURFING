@@ -10,7 +10,6 @@ between [min_cycles, max_cycles] across the spectrum.
 - Build LSRK velocity axis from WCS.
 - For each spectrum:
     * Exclude first/last N channels (edge_drop) + velocity windows:
-        [-10, 20], [22, 26], [35, 50] km/s (configurable).
     * For each cycles=k in [min_cycles..max_cycles]:
         Fit baseline = a0 + a1*cos(k*phi) + a2*sin(k*phi) on allowed channels.
         Choose k with smallest SSE on allowed channels.
@@ -100,10 +99,10 @@ def fit_best_period_baseline(
     spec: np.ndarray,
     min_cycles: int = 5,
     max_cycles: int = 20,
-    edge_drop: int = 10,
-    exclude_windows = ((-10.0, 20.0), (22.0, 26.0), (35.0, 50.0)),
-#    exclude_windows = ((0.0, 14.0)),
+    edge_drop: float = 50.0,
+    exclude_windows: tuple[tuple[float, float], ...] = ()
 ) -> tuple[np.ndarray, np.ndarray, int, np.ndarray]:
+
     """
     Fit baseline = a0 + a1*cos(k*phi) + a2*sin(k*phi), pick k ∈ [min_cycles,max_cycles]
     with minimum SSE on allowed channels; return (baseline_all, residual_all, k_best, mask).
@@ -204,6 +203,21 @@ def detect_axes_order(data: np.ndarray, header) -> tuple[int,int]:
         row_axis, x_axis = remaining[0]
     return spec_axis, row_axis
 
+# -------------------------- Validate exclusion zones -------------------------
+
+def parse_windows(text_input: str) -> tuple[tuple[float, float], ...]:
+
+    """Converts 'v1:v2,v3:v4,...' into ((v1, v2), (v3, v4),...) floats."""
+    try:
+        return tuple(
+             tuple(float(x) for x in pair.split(":"))
+             for pair in text_input.split(",")
+        )
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "Windows must be in the format 'start:end,start:end,..' using floating-point numbers."
+        )
+
 # ----------------------------------- Main ------------------------------------
 
 def main():
@@ -213,11 +227,15 @@ def main():
                     help="Directory to save the baselined duplicate FITS (default: ~/Desktop)")
     ap.add_argument("--min_cycles", type=int, default=5, help="Minimum cycles across spectrum for Fourier fit")
     ap.add_argument("--max_cycles", type=int, default=20, help="Maximum cycles across spectrum for Fourier fit")
-    ap.add_argument("--edge_drop", type=int, default=10, help="Drop this many channels at each edge for fitting")
+    ap.add_argument("--edge_drop", type=float,default=50.0,
+                    help="Velocity (km/s) interval to drop from each edge of the spectra")
     ap.add_argument("--shift", type=float, default=1.0, help="Vertical shift (K) if plotting a check figure")
     ap.add_argument("--plot_check", action="store_true",
                     help="If set, plot a check figure for row specified by --check_row")
     ap.add_argument("--check_row", type=int, default=20, help="row index for optional check figure")
+    ap.add_argument("--iterations", type=int, default=3, help="number of fitting iterations")
+    ap.add_argument("--exclude", type=parse_windows,default=None,
+                    help="velocity (km/s) ranges not to fit, formatted as v1:v2,v3:v4,... format") 
     args = ap.parse_args()
 
     in_path = Path(args.input).expanduser().resolve()
@@ -245,27 +263,53 @@ def main():
     # Pre-allocate output (same dtype as input if float; else promote to float32)
     out_dtype = rowspec.dtype if np.issubdtype(rowspec.dtype, np.floating) else np.float32
     out_rowspec = np.empty_like(rowspec, dtype=out_dtype)
+    current_rowspec = np.empty_like(rowspec, dtype=out_dtype)
+    residual_rowspec = np.empty_like(rowspec, dtype=out_dtype)
 
     # Precompute phase and trig tables once inside fit function? We recompute per pixel there
     # but trig tables depend only on velocity; we build inside fit_best_period_baseline anyway.
     t0 = time.time()
-    report_every = max(1, (n_row)//10)  # 10% progress steps
+    report_every = max(1, (n_row) // 10)  # 10% progress steps
 
-    # Process every spectrum.
-    for idx in range(n_row):
-        spec = rowspec[:, idx].astype(float, copy=False)
+    # Loop through the iterations.
+    for iter in range(1, 1 + args.iterations):
+        if iter > 1:
+            rowspec = residual_rowspec.copy()
 
-        baseline, residual, k_best, _ = fit_best_period_baseline(
-            vel_kms, spec,
-            min_cycles=args.min_cycles,
-            max_cycles=args.max_cycles,
-            edge_drop=args.edge_drop,
-        )
-        out_rowspec[:, idx] = baseline.astype(out_dtype, copy=False)
+        # Process every spectrum.
+        for idx in range(n_row):
+            spec = rowspec[:, idx].astype(float, copy=False)
 
-        if (idx % report_every) == 0:
-            pct = 100.0 * idx / n_row
-            print(f"[{pct:5.1f}%] pixel {idx+1}/{n_row} | k_best={k_best}")
+            if args.exclude is not None:
+                baseline, residual, k_best, _ = fit_best_period_baseline(
+                    vel_kms, spec,
+                    min_cycles=args.min_cycles,
+                    max_cycles=args.max_cycles,
+                    edge_drop=args.edge_drop,
+                    exclude=exclude_windows,
+                )
+            else:
+                baseline, residual, k_best, _ = fit_best_period_baseline(
+                    vel_kms, spec,
+                    min_cycles=args.min_cycles,
+                    max_cycles=args.max_cycles,
+                    edge_drop=args.edge_drop,
+                )
+
+            current_rowspec[:, idx] = baseline.astype(out_dtype, copy=False)
+            residual_rowspec[:, idx] = residual.astype(out_dtype, copy=False)
+
+            if (idx % report_every) == 0:
+                pct = 100.0 * idx / n_row
+                print(f"[{pct:5.1f}%] pixel {idx+1}/{n_row} | k_best={k_best}")
+
+        # Replace any NaN or infinity with a valid but non-physical value that
+        # can be set to bad in a Starlink NDF.  Constrain other values that may
+        # may be near the NaN, which when added exceed the floating-point range.
+        np.nan_to_num(current_rowspec, copy=False, nan=999, neginf=-999, posinf=999)
+        np.clip(current_rowspec,-999,999)
+
+        out_rowspec = out_rowspec + current_rowspec
 
     elapsed = time.time() - t0
     print(f"[DONE] Baseline removal finished in {elapsed:.1f}s for {n_row} spectra.")
@@ -283,11 +327,14 @@ def main():
         r0 = int(args.check_row)
         spec_orig = rowspec[:, r0].astype(float)
         spec_filled = out_rowspec[:, r0].astype(float)
+        resid = spec_orig - spec_filled
 
-        # Display trim (omit first/last edge_drop channels).
-        sl = slice(args.edge_drop, -args.edge_drop) if args.edge_drop > 0 else slice(None)
+        # Display trim (omit first/last edge_drop velocities, which have to be converted
+        # to channels to drop.
+        sl = slice(edge_drop_channels, -edge_drop_channels) if args.edge_drop > 0 else slice(None)
         plt.figure(figsize=(10, 5))
         plt.plot(vel_kms[sl], spec_orig[sl], lw=1.0, label="Original (trimmed)")
+        plt.plot(vel_kms[sl], resid[sl], lw=1.0, label="Baselined (trimmed)")
         plt.plot(vel_kms[sl], spec_filled[sl] + args.shift, lw=1.0,
                  label=f"Baseline-fitted (+{args.shift:g} K)")
         plt.xlabel("Velocity (km/s)")
