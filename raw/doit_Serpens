@@ -1,0 +1,20 @@
+#!/bin/csh -v
+
+# C180 Serpens T1
+chpix /jcmtdata/raw/acsis/spectra/20250724/00020/a20250724_00020_01_0001 a20250724_00020_01_0001 mode=file file=C4099_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20250724/00020/a20250724_00020_01_0002 a20250724_00020_01_0002 mode=file file=C4099_Det2.ard
+
+# C180 Serpens T2
+chpix /jcmtdata/raw/acsis/spectra/20230430/00042/a20230430_00042_01_0001 a20230430_00042_01_0001 mode=file file=7p66_Det2.ard
+chpix /jcmtdata/raw/acsis/spectra/20230430/00042/a20230430_00042_01_0002 a20230430_00042_01_0002 mode=file file=7p66_Det2.ard
+
+# C180 Serpens T3
+chpix /jcmtdata/raw/acsis/spectra/20250615/00025/a20250615_00025_01_0001 a20250615_00025_01_0001 mode=file file=20250615_25_1.ard
+chpix /jcmtdata/raw/acsis/spectra/20250615/00025/a20250615_00025_01_0002 a20250615_00025_01_0002 mode=file file=20250615_25_2.ard
+chpix /jcmtdata/raw/acsis/spectra/20250615/00029/a20250615_00029_01_0001 a20250615_00029_01_0001 mode=file file=20250615_29_1.ard
+chpix /jcmtdata/raw/acsis/spectra/20250615/00029/a20250615_00029_01_0002 a20250615_00029_01_0002 mode=file file=20250615_29_2.ard
+
+# C180 Serpens T3
+chpix /jcmtdata/raw/acsis/spectra/20250615/00020/a20250615_00020_01_0001 a20250615_00020_01_0001 mode=file file=20250615_20_1.ard
+chpix /jcmtdata/raw/acsis/spectra/20250615/00020/a20250615_00020_01_0002 a20250615_00020_01_0002 mode=file file=20250615_25_2.ard
+
