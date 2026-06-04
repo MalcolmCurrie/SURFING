@@ -124,6 +124,7 @@
 #  Initialize shell variables.
 set tile = 0
 set species = "C18O"
+set subsys = "_01"
 set oracdr_debug = 0
 
 #  Check that a region was supplied.
@@ -184,11 +185,18 @@ setenv SURFING_REGION $SURFING/reduced/$region
 set olddir = `pwd`
 cd $SURFING/work_fourier/
 
+
+if ( $species == "13CO" ) then
+   set subsys = "_02"
+else if ( $species == "12CO" ) then
+   set subsys = "_03"
+endif
+
 # Remove old files.
 # =================
 
 # Do not want the old scmds files.
-\rm -f a20*scmds*.sdf
+\rm -f a20*${subsys}_scmds*.sdf
 
 # Enable Starlink commands.
 source /home/mjc/bin/stardev
@@ -208,10 +216,10 @@ rm *.fit
 # ==============================================
 
 # This needs FITS files, so convert the smoothed standing-wave spectra.
-$CONVERT_DIR/ndf2fits \*scmds\* \* prohis proexts comp=d
+$CONVERT_DIR/ndf2fits \*${subsys}_scmds\* \* prohis proexts comp=d
 
 # Process each observation's scan rows.
-foreach f ( a20*scmds*.sdf )
+foreach f ( a20*${subsys}_scmds*.sdf )
    set ndf = $f:r
    echo "Fitting Fourier series to the standing waves in $ndf."
 
@@ -232,7 +240,7 @@ end
 # Make NDF copies of all the Fourier-series fits.
 $CONVERT_DIR/fits2ndf \*Fourier_fit\*.fit \*
 
-# Interpolate across weird large values roduced by the Python script,
+# Interpolate across weird large values produced by the Python script,
 # creating a clean Fourier_fit file.
 $KAPPA_DIR/thresh a2\*Fourier_fit\* thrlo=-10 newlo=bad thrhi=10 newhi=bad out="*|_fit|_th|"
 $KAPPA_DIR/ndfcopy in=a2\*Fourier_fit\* out="*|_fit|_badfit|"
@@ -268,7 +276,7 @@ mv a*rsp* ga*rsp* $SURFING_REGION/rsp/
 mv ga*integmask.sdf $SURFING_REGION/integmask/
 mv a*scmdf* $SURFING_REGION/scmds/T$tile/
 
-\rm a*scmds*
+\rm a*${subsys}_scmds*
 \rm a*Fourier_fit*.sdf
 \rm a*Fourier_th.sdf
 
