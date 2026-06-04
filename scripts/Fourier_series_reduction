@@ -233,8 +233,8 @@ foreach f ( a20*${subsys}_scmds*.sdf )
 
 # Perform the Fourier-series fit.
    /opt/conda/bin/python3.10 $SURFING/scripts/SURFING_Scan_Rows_All_iter.py \
-     --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 --edge_drop 10 \
-     --shift 1.0 --plot_check --check_row $middlerow
+     --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 --edge_drop 100.0 \
+     --shift 0.0 --plot_check --check_row $middlerow
 end
 
 # Make NDF copies of all the Fourier-series fits.
