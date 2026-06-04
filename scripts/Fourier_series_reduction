@@ -262,7 +262,7 @@ endif
 # Edit the recpars to access the Fourier-series, whilst retaining the
 # original file that is restored after the second ORAC-DR reduction.
 echo " Edit the recpar to use Fourier series interpolation."
-sed -i.retain 's/STANDING_WAVE_FOURIER_SERIES = 0/STANDING_WAVE_FOURIER_SERIES = 1/' $recpar
+sed -i.retain 's/STANDING_WAVE_FOURIER_SERIES = 0/STANDING_WAVE_FOURIER_SERIES = 1/; s/STANDING_WAVE_REFINE = 0/STANDING_WAVE_REFINE = 1/' $recpar
 
 $SURFING/scripts/surfing_run $species $region $tile $oracdr_debug >> reductions.log
 
