@@ -226,10 +226,10 @@ foreach f ( a20*${subsys}_scmds*.sdf )
 # Find the mid-row of the standing-wave spectra.
    $KAPPA_DIR/ndftrace $ndf > /dev/null
 #   $KAPPA_DIR/parget lbound\(1\) ndftrace
-#   set lower = ‘$KAPPA_DIR/parget lbound\(1\) ndftrace‘
-#   set upper = ‘$KAPPA_DIR/parget ubound\(1\) ndftrace‘
-#   @ middlerow = ( $lower + $upper ) / 2
-   set middlerow = 0
+   set lower = `$KAPPA_DIR/parget lbound\(1\) ndftrace`
+   set upper = `$KAPPA_DIR/parget ubound\(1\) ndftrace`
+   @ middlerow = ( $lower + $upper ) / 2
+#   set middlerow = 0
 
 # Perform the Fourier-series fit.
    /opt/conda/bin/python3.10 $SURFING/scripts/SURFING_Scan_Rows_All_iter.py \
