@@ -1,0 +1,10 @@
+#!/bin/csh
+set date = $1
+set obs = `printf '%05d' $2`
+chpix in=a${date}_${obs}_03_bl001 out=a${date}_${obs}_03_dip mode=file file=minus10kms_emission.ard
+collapse a${date}_${obs}_03_dip out=a${date}_${obs}_03_md estimator=median axis=MJD
+mfittrend in=a${date}_${obs}_03_md out=a${date}_${obs}_03_mdmf order=2 axis=1 ranges="'-30.0,-11.6,-8.8,-1.5,2.0,10.0'"
+sub in1=a${date}_${obs}_03_md in2=a${date}_${obs}_03_mdmf out=a${date}_${obs}_03_mdsub
+chpix in=a${date}_${obs}_03_mdsub out=a${date}_${obs}_03_cor mode=file file=minus10kms_artefact.ard
+manic in=a${date}_${obs}_03_cor out=a${date}_${obs}_03_cor3d axes="[1,2,0]" lbound=1 ubound=5984
+sub in1=/jcmtdata/raw/acsis/spectra/${date}/${obs}/a${date}_${obs}_03_0001 in2=a${date}_${obs}_03_cor3d out=a${date}_${obs}_03_0001
