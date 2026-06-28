@@ -10,7 +10,7 @@
 #     Unix C-shell
 
 #  Invocation:
-#     Fourier_series_reduction species region [tile] [debug]
+#     Fourier_series_reduction species region emission [tile] [debug]
 
 #  Description:
 #     This runs two SURFING ORAC-DR reductions for the given target (including
@@ -29,6 +29,9 @@
 #        The name of the star-forming region
 #     tile
 #        The tile number  [1]
+#     emission
+#        The emission velocity range where interpolation is needed.
+#        The format is v1,v2.  [-5.0,20.0]
 #     debug
 #        If true, run oracdr debug mode.  It defaults to false if 
 #        supplied value is not 1 (true) or 0 (false).  [0]
@@ -61,7 +64,7 @@
 #     -  The -bad value is not validated.
 
 #  Output:
-#     The final NDF products have the prefix  SURFING_<S>_<<R>_<T>_
+#     The final NDF products have the prefix  SURFING_<S>_<R>_<T>_
 #     where S is he species, R is the region and T is the tile number.
 #     but the <T>_ is omitted if there are no tiles. For instance the name
 #     prefix for the first example above would be "SURFING_C18O_NGC1333_T3_".
@@ -149,6 +152,12 @@ if ( $#argv > 0 ) then
    shift argv
 endif
 
+set emission = "-5.0,20.0"
+if ( $#argv > 0 ) then
+   set emission = $argv[1]
+   shift argv
+endif
+
 set tile = 0
 if ( $#argv > 0 ) then
    set tile = $argv[1]
@@ -225,16 +234,19 @@ foreach f ( a20*${subsys}_scmds*.sdf )
 
 # Find the mid-row of the standing-wave spectra.
    $KAPPA_DIR/ndftrace $ndf > /dev/null
-#   $KAPPA_DIR/parget lbound\(1\) ndftrace
-   set lower = `$KAPPA_DIR/parget lbound\(1\) ndftrace`
-   set upper = `$KAPPA_DIR/parget ubound\(1\) ndftrace`
-   @ middlerow = ( $lower + $upper ) / 2
-#   set middlerow = 0
+   set lower_row = `$KAPPA_DIR/parget lbound\(1\) ndftrace`
+   set upper_row = `$KAPPA_DIR/parget ubound\(1\) ndftrace`
+   @ middlerow = ( $lower_row + $upper_row ) / 2
+
+# Find the velocity limits of the standing-wave spectra.
+   set lower_vel = `$KAPPA_DIR/parget flbnd\(2\) ndftrace`
+   set upper_vel = `$KAPPA_DIR/parget fubnd\(2\) ndftrace`
+   set emmask = "${lower_vel}:${emission}:${upper_vel}"
 
 # Perform the Fourier-series fit.
-   /opt/conda/bin/python3.10 $SURFING/scripts/SURFING_Scan_Rows_All_iter.py \
-     --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 --edge_drop 100.0 \
-     --shift 0.0 --plot_check --check_row $middlerow
+   /opt/conda/bin/python3.10 $SURFING/scripts/SURFING_Scan_Rows_All_iter.py.dev \
+     --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 \
+     --exclude=$emmask --shift 0.0 --plot_check --check_row $middlerow
 end
 
 # Make NDF copies of all the Fourier-series fits.
