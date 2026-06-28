@@ -250,11 +250,11 @@ foreach f ( a20*${subsys}_scmds*.sdf )
 end
 
 # Make NDF copies of all the Fourier-series fits.
-$CONVERT_DIR/fits2ndf \*Fourier_fit\*.fit \*
+$CONVERT_DIR/fits2ndf \*${subsys}_Fourier_fit\*.fit \*
 
 # Interpolate across weird large values produced by the Python script,
 # creating a clean Fourier_fit file.
-$KAPPA_DIR/thresh a2\*Fourier_fit\* thrlo=-10 newlo=bad thrhi=10 newhi=bad out="*|_fit|_th|"
+$KAPPA_DIR/thresh a2\*${subsys}_*Fourier_fit\* thrlo=-10 newlo=bad thrhi=10 newhi=bad out="*|_fit|_th|"
 $KAPPA_DIR/ndfcopy in=a2\*Fourier_fit\* out="*|_fit|_badfit|"
 $KAPPA_DIR/fillbad in=a20\*Fourier_th\* out="*|_th|_fit|" niter=6 size="[0,5]"
 
