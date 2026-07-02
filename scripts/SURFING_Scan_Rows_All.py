@@ -100,8 +100,9 @@ def fit_best_period_baseline(
     min_cycles: int = 5,
     max_cycles: int = 20,
     edge_drop: float = 50.0,
-    exclude_windows: tuple[tuple[float, float], ...] = ()
-) -> tuple[np.ndarray, np.ndarray, int, np.ndarray]:
+    exclude_windows = ((-150.0, -5.0), (160.0, 20.0)),
+#    exclude_windows: tuple[tuple[float, float], ...] = ()
+) -> tuple[np.ndarray, np.ndarray, int, int, np.ndarray]:
 
     """
     Fit baseline = a0 + a1*cos(k*phi) + a2*sin(k*phi), pick k ∈ [min_cycles,max_cycles]
@@ -114,77 +115,91 @@ def fit_best_period_baseline(
     mask = ~np.isnan(spec)
     global edge_drop_channels
     edge_drop_channels = 0
+    best_veloff = 5
 
-    # Convert the edge drop from km/s to channels
-    if edge_drop > 0:
+    for veloff in range(10, 15):
 
-        # Calculate the spacing between adjacent channels
-        channel_spacing = np.abs(np.median(np.diff(vel_kms)))
+        # Extend the emission region limits to give a 10 to 15 km/s
+        # region either side that will be fitted.
+        windows_lower = list(exclude_windows[0])
+        windows_upper = list(exclude_windows[1])
+        windows_lower[1] -= float(veloff)
+        windows_upper[0] += float(veloff)
+        exclude_baseline = [windows_lower, windows_upper]
+        print (exclude_baseline)
 
-        # Calculate how many channels to drop (rounded down)
-        edge_drop_channels = int(edge_drop // channel_spacing)
+        # Convert the edge drop from km/s to channels.
+        if edge_drop > 0:
 
-        # Apply edge drop by flipping the boundary channels to False
-        if edge_drop_channels > 0:
-            mask[:edge_drop_channels] = False
-            mask[-edge_drop_channels:] = False
+            # Calculate the spacing between adjacent channels
+            channel_spacing = np.abs(np.median(np.diff(vel_kms)))
 
-    # Mask the exclusion windows.  This should not be needed now if the
-    # emission regions are alreeady masked in the supplied FITS file
-    # (as NanS).
-    for lo, hi in exclude_windows:
-        mask &= ~((vel_kms >= lo) & (vel_kms <= hi))
+            # Calculate how many channels to drop (rounded down)
+            edge_drop_channels = int(edge_drop // channel_spacing)
+
+            # Apply edge drop by flipping the boundary channels to False
+            if edge_drop_channels > 0:
+                mask[:edge_drop_channels] = False
+                mask[-edge_drop_channels:] = False
+
+        # Mask the exclusion windows.  This should not be needed now if the
+        # emission regions are already masked in the supplied FITS file
+        # (as NaNs).
+        for lo, hi in exclude_baseline:
+            mask &= ~((vel_kms >= lo) & (vel_kms <= hi))
     
-    # Map the velocity to phase over a full span (0..2π).
-    vmin, vmax = float(np.min(vel_kms)), float(np.max(vel_kms))
-    L = vmax - vmin if vmax > vmin else 1.0
-    phi = 2.0 * np.pi * (vel_kms - vmin) / L
+        # Map the velocity to phase over a full span (0..2π).
+        vmin, vmax = float(np.min(vel_kms)), float(np.max(vel_kms))
+        L = vmax - vmin if vmax > vmin else 1.0
+        phi = 2.0 * np.pi * (vel_kms - vmin) / L
 
-    # Pre-compute cos/sin for all candidate k values.
-    ks = np.arange(min_cycles, max_cycles + 1, dtype=int)
-    cos_kphi = np.cos(np.outer(ks, phi))  # (K, N)
-    sin_kphi = np.sin(np.outer(ks, phi))  # (K, N)
+        # Pre-compute cos/sin for all candidate k values.
+        ks = np.arange(min_cycles, max_cycles + 1, dtype=int)
+        cos_kphi = np.cos(np.outer(ks, phi))  # (K, N)
+        sin_kphi = np.sin(np.outer(ks, phi))  # (K, N)
 
-    # Choose k that minimizes SSE on masked data.
-    best_sse = np.inf
-    best_k = int(ks[0])
-    best_baseline = None
+        # Choose k that minimizes SSE on masked data.
+        best_sse = np.inf
+        best_k = int(ks[0])
+        best_baseline = None
 
-    # Design matrix columns will be [1, cos(k*phi), sin(k*phi)].
-    ones = np.ones_like(phi)
+        # Design matrix columns will be [1, cos(k*phi), sin(k*phi)].
+        ones = np.ones_like(phi)
 
-    # Utilise indices of used points once to reduce slicing overhead.
-    idx = np.flatnonzero(mask)
-    y = spec[idx]
+        # Utilise indices of used points once to reduce slicing overhead.
+        idx = np.flatnonzero(mask)
+        y = spec[idx]
 
-    for i, k in enumerate(ks):
-        C = cos_kphi[i, idx]
-        S = sin_kphi[i, idx]
-        A = np.column_stack([ones[idx], C, S])  # (M,3)
+        for i, k in enumerate(ks):
+            C = cos_kphi[i, idx]
+            S = sin_kphi[i, idx]
+            A = np.column_stack([ones[idx], C, S])  # (M,3)
 
-        # Solve the fit by least squares.
-        coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+            # Solve the fit by least squares.
+            coef, *_ = np.linalg.lstsq(A, y, rcond=None)
 
-        # Evaluate baseline over ALL channels.
-        baseline_all = coef[0] * ones + coef[1] * cos_kphi[i] + coef[2] * sin_kphi[i]
+            # Evaluate baseline over ALL channels.
+            baseline_all = coef[0] * ones + coef[1] * cos_kphi[i] + coef[2] * sin_kphi[i]
 
-        # Compute the SSE on the masked points.
-        resid_masked = y - (coef[0] + coef[1] * C + coef[2] * S)
-        sse = float(np.dot(resid_masked, resid_masked))
-        if sse < best_sse:
-            best_sse = sse
-            best_k = int(k)
-            best_baseline = baseline_all
+            # Compute the SSE on the masked points.
+            resid_masked = y - (coef[0] + coef[1] * C + coef[2] * S)
+            sse = float(np.dot(resid_masked, resid_masked))
+            if sse < best_sse:
+                best_sse = sse
+                best_k = int(k)
+                best_baseline = baseline_all
+                best_veloff = veloff
 
-    if best_baseline is None:
+        if best_baseline is None:
 
-        # Fallback: constant baseline (mean of used points)
-        mu = float(y.mean()) if y.size else 0.0
-        best_baseline = np.full_like(spec, mu, dtype=float)
-        best_k = -1
+            # Fallback: constant baseline (mean of used points)
+            mu = float(y.mean()) if y.size else 0.0
+            best_baseline = np.full_like(spec, mu, dtype=float)
+            best_k = -1
+            best_veloff = -1
 
     residual_all = spec - best_baseline
-    return best_baseline, residual_all, best_k, mask
+    return best_baseline, residual_all, best_k, best_veloff, mask
 
 # ------------------------------- Axes utility --------------------------------
 
@@ -235,7 +250,7 @@ def main():
     ap.add_argument("--check_row", type=int, default=20, help="row index for optional check figure")
     ap.add_argument("--iterations", type=int, default=3, help="number of fitting iterations")
     ap.add_argument("--exclude", type=parse_windows,default=None,
-                    help="velocity (km/s) ranges not to fit, formatted as v1:v2,v3:v4,... format") 
+                    help="velocity (km/s) ranges either side of the emission formatted as v1:v2,v3:v4") 
     args = ap.parse_args()
 
     in_path = Path(args.input).expanduser().resolve()
@@ -281,15 +296,15 @@ def main():
             spec = rowspec[:, idx].astype(float, copy=False)
 
             if args.exclude is not None:
-                baseline, residual, k_best, _ = fit_best_period_baseline(
+                baseline, residual, k_best, v_best, _ = fit_best_period_baseline(
                     vel_kms, spec,
                     min_cycles=args.min_cycles,
                     max_cycles=args.max_cycles,
                     edge_drop=args.edge_drop,
-                    exclude=exclude_windows,
+                    exclude_windows=args.exclude,
                 )
             else:
-                baseline, residual, k_best, _ = fit_best_period_baseline(
+                baseline, residual, k_best, v_best, _ = fit_best_period_baseline(
                     vel_kms, spec,
                     min_cycles=args.min_cycles,
                     max_cycles=args.max_cycles,
@@ -301,7 +316,7 @@ def main():
 
             if (idx % report_every) == 0:
                 pct = 100.0 * idx / n_row
-                print(f"[{pct:5.1f}%] pixel {idx+1}/{n_row} | k_best={k_best}")
+                print(f"[{pct:5.1f}%] pixel {idx+1}/{n_row} | k_best={k_best} | v_best={v_best}")
 
         # Replace any NaN or infinity with a valid but non-physical value that
         # can be set to bad in a Starlink NDF.  Constrain other values that may
