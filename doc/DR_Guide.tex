@@ -12,9 +12,9 @@
 \stardocsource    {sc\stardocnumber}
 \stardocnumber    {1}
 \stardocauthors   {Malcolm J.\ Currie}
-\stardocdate      {2026 May 7}
+\stardocdate      {2026 July 9}
 \stardoctitle     {Reducing SURFING data with ORAC-DR}
-\stardocversion   {1.1}
+\stardocversion   {1.2}
 \stardocmanual    { }
 \stardocabstract  {This document is a brief summary of how to
 reduce SURFING tiles with the ORAC-DR pipeline, using a modified
@@ -22,9 +22,9 @@ REDUCE\_SCIENCE\_NARROWLINE\_ recipe.  It includes where to obtain the
 software, the creation of files that direct the reduction, and how to
 run the pipeline.  There are descriptions of the additional recipe
 parameters required to mitigate standing waves in the '\={U}'\={u}
-observations.  It also describes a bash script that packages the
-setup, runs the pipeline, and marshals the resulting data products.
-}
+observations, in addition to a brief overview of the standard
+parameters. It also describes a bash script that packages the setup,
+runs the pipeline, and marshals the resulting data products. }
 % ? End of document identification
 
 % -----------------------------------------------------------------------------
@@ -128,11 +128,115 @@ parameter settings within brackets.
 Most of the parameters are documented in Starlink Cookbook 20 (SC/20)
 in \htmladdnormallink{Appendix
 G.}{https://starlink.eao.hawaii.edu/devdocs/sc20.htx/sc20ap7.html}, as
-well as comments in the sample files.
-However, those associated with the standing-wave removal are not
-present in the 2025A release.  For SURFING, the modified\newline
-\narrowline\ incorporates the additional primitives and
-parameters that address standing waves.
+well as comments in the sample files. However, those associated with
+the standing-wave removal are not present in the 2025A release.  For
+SURFING, the modified\newline \narrowline\ incorporates the additional
+primitives and parameters that address standing waves.
+
+Many of the parameters are constant from region to region and
+species to species.  The example recpars files would apply to
+all L1495 tiles of a given species, but in practice it was found
+desirable to revise some values on a per-tile basis.
+
+\begin{verbatim}
+   # MAKECUBE parameters
+   # -------------------
+   #
+   CUBE_WCS = FK5
+   PIXEL_SCALE = 9.0
+   SPREAD_METHOD = gauss
+   SPREAD_WIDTH = 13.5
+   SPREAD_FWHM_OR_ZERO = 9
+\end{verbatim}
+
+The first block instructs how to convert the time-series cube into a PPV
+cube.   You can of course enlarge the pixel scale from 9.0 arcsec, but
+if lowered it may leave holes in the resultant cube.  The current scale was
+just an initial value based on earlier surveys.   The  \texttt{SPREAD}
+parameters are the equiovalent of
+\htmladdnormallink{SMURF:MAKECUBE's's}{https://www.starlink.ac.uk/docs/sun258.htx/sun258ss39.html}
+SPREAD and PARAMS parameter, so read that if you want to adjust the
+pixel scale and spread function.
+
+\begin{verbatim}
+   # Bad-baseline filtering
+   # ----------------------
+   # Do not look for low-frequency artefacts due to
+   # the presence of only two  detectors and standing waves.
+   #
+   BASELINE_LINEARITY = 0
+   BASELINE_LINEARITY_LINEWIDTH = 1.0:12.0
+   BASELINE_LINEARITY_MINRMS = 0.080
+   BASELINE_LINEARITY_SCALELENGTH = 151
+   HIGHFREQ_INTERFERENCE = 1
+   HIGHFREQ_INTERFERENCE_THRESH_CLIP = 4.0
+   HIGHFREQ_RINGING = 0
+   LOWFREQ_INTERFERENCE = 0
+\end{verbatim}
+
+There can be sources of noise, both high frequency over a few or
+alternate channels, or curving baselines as show in Jenness et al.
+These are far less common for '\={U}'\={u} than HARP, and most of
+these parameters are markers in case some artefacts appear.  There is
+occasional high-frequency noise in bands that
+\texttt{HIGHFREQ\_INTERFERENCE} addresses.  It masks such spectra, so
+that are not included in the making of the spectral cube.
+
+There is one that is commonly editing in the SURFING reductions and that\goodbreak
+is \texttt{BASELINE\_LINEARITY\_LINEWIDTH}.  This sets the velocity
+range on the emission.  Multiple ranges may assigned if this parameter
+is set to \texttt{Base}, and \texttt{BASELINE\_REGIONS} is set to
+a comma-separated list of the \emph{baseline areas} as shown below.
+
+\begin{verbatim}
+   BASELINE_LINEARITY_LINEWIDTH = base
+   BASELINE_REGIONS = -147.0:1.0,4.5:6.3,11.5:152.0
+\end{verbatim}
+
+The former parameter was created in 2011 then found to be inadequate,
+but remains for compatability reasons.  It is not essential to set
+either parameter, as the pipeline attempts to locate the emission
+automatically.  For SURFING, given the standing waves present, guiding
+the recipe to baseline or emission regions helps locate the
+emission more reliably and quicker.
+
+\begin{verbatim}
+
+   # Tiling and chunking
+   # -------------------
+   # We do not want tiling, so use chunking.
+   #
+   TILE = 0
+   CHUNKSIZE = 12288
+   CUBE_MAXSIZE = 1536
+\end{verbatim}
+
+These ensure large spectral cubes are not fragmented into sections.  Given the
+dimensions of the SURFING tiles these parameters can probably be
+omitted, but were inherited from other wide-field surveys.
+
+The first pair of parameter below define the velocity limits of the
+output PPV cube.  It was agreed that an extent of 150~km\,s$^{-1}$
+provided sufficent baseline for analysis, with the benefot of halving
+the size of the files.  The final pair set the range over which
+moments are calculated.  They are not essential, but it avoids noise
+and artefacts outside the genuine emmission appeafing in the moments
+maps.  These are normally set to around 10~km\,s$^{-1}$ beyond the
+obvious emission to catch weaker features.  In the case of most
+SURFING regions, the moments are dominated by the central bright
+radiation.
+
+\begin{verbatim}
+   # Properties of final products
+   # ----------------------------
+   # As the baseline is flat, reduce the storage by two thirds
+   # selecting a narrower velocity range.
+   #
+   FINAL_LOWER_VELOCITY = -50
+   FINAL_UPPER_VELOCITY = 50
+   MOMENTS_LOWER_VELOCITY = -20
+   MOMENTS_UPPER_VELOCITY = 35
+\end{verbatim}
 
 Here is an example set of parameters for tackling the standing waves.
 
@@ -620,5 +724,65 @@ Processing complete.
 
 \end{verbatim}
 
+\section{Pre-processing}
+
+Some spectra suffer from instrumental artefacts.  This includes a
+bad or partially bad channel comprising abnormally high
+or negative values, usually in Channels 4097 to 4099, or extended
+regions of anomalously higher noise.  These could be pre-processed
+with a new
+\htmladdnormallink{WESLEY}{https://www.starlink.ac.uk/star/docs/sun271.htx}
+recipe, but it is straightforward to invoke
+\htmladdnormallink{CHPIX}{https://www.starlink.ac.uk/star/docs/sun95.htx/sun95ss20.html}
+and the regions to be masked supplied via a text file.  Here is an
+example.
+
+\begin{verbatim}
+   $KAPPA_DIR/chpix in=/jcmtdata/raw/acsis/spectra/20241107/00054/a20241107_00054_01_0001 \
+   out=a20241107_00054_01_0001 mode=file file=6p0_Det2.ard
+\end{verbatim}
+
+where the file \texttt{6p0\_Det2.ard} defines regions to be assigned a
+new value, as presented below.  Each line defines a single or range of
+co-ordinates (formatted as lower:upper) on each axis, followed by the
+replacement value.  Here this is \texttt{bad}, meaning that the value
+is undefined.  It's like a NaN.  This example masks Channel 4098, in the
+second detector for all times.  Note the comma after the 2, because
+the input file is a cube.  A null value means the whole axis.
+The other lines are comments.
+
+\begin{verbatim}
+   # SURFING
+
+   # Narrow bright/dark lines.
+   4098,2,       bad
+\end{verbatim}
+
+
+\section{JCMT tracking errors}
+
+Occasionally the telescope loses tracking, and this manifests as a
+chain of pixels outside the tile, sometimes egregiously across many
+tile widths, generating a huge cube.  Tiles should be trimmed to the
+intended areas, especially before mosaic creation. The
+\texttt{Image-Analysis->Image regions...} facility in the
+visualisation tool
+\htmladdnormallink{GAIA}{https://www.starlink.ac.uk/star/docs/sun214.htx/sun214.html}
+has a rotated-box option, whereby you can select the spatial region
+that just encompasses the intended scan area, and save its properties
+to a text file.  Here's an example of such an ARD (ASCII Region
+Definition) file.
+
+\begin{verbatim}
+   ROTBOX(0.200,0.400,124.868,62.693,158.778)
+\end{verbatim}
+
+It is applied with
+\htmladdnormallink{ARDMASK}{https://www.starlink.ac.uk/star/docs/sun95.htx/sun95ss5.html}.
+
+\begin{verbatim}
+   $KAPPA_DIR/ardmask in=SURFING_13CO_NGC1333_T1_CUBE ardfle=NGC1333_T1_trim.ard \
+   out=SURFING_13CO_NGC1333_T1_CUBE_trim inside=false
+\end{verbatim}
 
 \end{document}
