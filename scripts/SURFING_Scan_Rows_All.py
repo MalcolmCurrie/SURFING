@@ -1,6 +1,7 @@
-#!/usr/bin/env python
+#!/opt/conda/bin/python3.10
+
 """
-SURFING_Full_Cube_All.py
+SURFING_Scan_rows_All_iter.py
 
 Baseline every spectrum in a two-dimensional FITS comprising scan rows
 in an observation using a masked Fourier fit.  For each spectrum,
@@ -63,7 +64,7 @@ def build_velocity_axis(header, n_spec: int) -> np.ndarray:
 
     if cd22 is not None:
         inc = cd22
-    elif pc22 is not None and cdelt3 is not None:
+    elif pc22 is not None and cdelt2 is not None:
         inc = pc22 * cdelt2
     else:
         inc = cdelt2
@@ -117,7 +118,7 @@ def fit_best_period_baseline(
     edge_drop_channels = 0
     best_veloff = 5
 
-    for veloff in range(10, 15):
+    for veloff in range(10, 16):
 
         # Extend the emission region limits to give a 10 to 15 km/s
         # region either side that will be fitted.
@@ -126,7 +127,6 @@ def fit_best_period_baseline(
         windows_lower[1] -= float(veloff)
         windows_upper[0] += float(veloff)
         exclude_baseline = [windows_lower, windows_upper]
-        print (exclude_baseline)
 
         # Convert the edge drop from km/s to channels.
         if edge_drop > 0:
@@ -205,17 +205,15 @@ def fit_best_period_baseline(
 
 def detect_axes_order(data: np.ndarray, header) -> tuple[int,int]:
     """
-    Return (spec_axis, row_axis) for a 2-D array using header NAXISn lengths.
+    Return (spec_axis, row_axis) for a two-dimensional array using header NAXISn lengths.
     """
     shape = tuple(data.shape)
     n1, n2  = header.get("NAXIS1"), header.get("NAXIS2")
     spec_candidates = [i for i, L in enumerate(shape) if (n2 is not None and L == n2)]
     spec_axis = spec_candidates[0] if spec_candidates else 0
     remaining = [i for i in range(2) if i != spec_axis]
-    if n1 is not None and shape[remaining[0]] == n1:
-        row_axis = remaining[0];
-    else:
-        row_axis, x_axis = remaining[0]
+    row_axis = remaining[0];
+
     return spec_axis, row_axis
 
 # -------------------------- Validate exclusion zones -------------------------
@@ -277,9 +275,9 @@ def main():
 
     # Pre-allocate output (same dtype as input if float; else promote to float32)
     out_dtype = rowspec.dtype if np.issubdtype(rowspec.dtype, np.floating) else np.float32
-    out_rowspec = np.empty_like(rowspec, dtype=out_dtype)
-    current_rowspec = np.empty_like(rowspec, dtype=out_dtype)
-    residual_rowspec = np.empty_like(rowspec, dtype=out_dtype)
+    out_rowspec = np.zeros_like(rowspec, dtype=out_dtype)
+    current_rowspec = np.zeros_like(rowspec, dtype=out_dtype)
+    residual_rowspec = np.zeros_like(rowspec, dtype=out_dtype)
 
     # Precompute phase and trig tables once inside fit function? We recompute per pixel there
     # but trig tables depend only on velocity; we build inside fit_best_period_baseline anyway.
@@ -322,7 +320,7 @@ def main():
         # can be set to bad in a Starlink NDF.  Constrain other values that may
         # may be near the NaN, which when added exceed the floating-point range.
         np.nan_to_num(current_rowspec, copy=False, nan=999, neginf=-999, posinf=999)
-        np.clip(current_rowspec,-999,999)
+        np.clip(current_rowspec, -999, 999, out=current_rowspec)
 
         out_rowspec = out_rowspec + current_rowspec
 
