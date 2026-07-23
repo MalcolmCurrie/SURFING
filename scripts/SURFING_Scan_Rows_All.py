@@ -101,7 +101,7 @@ def fit_best_period_baseline(
     COS: np.ndarray,
     SIN: np.ndarray,
     min_cycles: int = 5,
-    max_cycles: int = 20,
+    max_cycles: int = 100,
     edge_drop: float = 50.0,
     exclude_windows = ((-150.0, -5.0), (160.0, 20.0)),
 #    exclude_windows: tuple[tuple[float, float], ...] = ()
