@@ -123,7 +123,7 @@ def fit_best_period_baseline(
     best_veloff = 5
     best_k = None
     best_baseline = None
-    best_sse = np.inf
+    best_rmse = np.inf
 
     for veloff in range(10, 16):
 
@@ -172,6 +172,7 @@ def fit_best_period_baseline(
         idx = np.flatnonzero(mask)
         y = spec[idx]
 
+        # Choose k that minimizes root-mean squared errors on masked data.
         for i, k in enumerate(ks):
             C = cos_kphi[i, idx]
             S = sin_kphi[i, idx]
@@ -183,11 +184,16 @@ def fit_best_period_baseline(
             # Evaluate baseline over ALL channels.
             baseline_all = coef[0] * ones + coef[1] * cos_kphi[i] + coef[2] * sin_kphi[i]
 
-            # Compute the SSE on the masked points.
+            # Compute the RMS on the masked points.
             resid_masked = y - (coef[0] + coef[1] * C + coef[2] * S)
-            sse = float(np.dot(resid_masked, resid_masked))
-            if sse < best_sse:
-                best_sse = sse
+            valid_count = np.ma.count(resid_masked)
+            if valid_count > 0:
+                rmse = float(np.sqrt(np.ma.mean(resid_masked**2)))
+            else:
+                rmse = float('nan')
+
+            if rmse < best_rmse:
+                best_rmse = rmse
                 best_k = int(k)
                 best_baseline = baseline_all
                 best_veloff = veloff
