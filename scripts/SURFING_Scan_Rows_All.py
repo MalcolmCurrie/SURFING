@@ -98,6 +98,8 @@ def build_velocity_axis(header, n_spec: int) -> np.ndarray:
 def fit_best_period_baseline(
     vel_kms: np.ndarray,
     spec: np.ndarray,
+    COS: np.ndarray,
+    SIN: np.ndarray,
     min_cycles: int = 5,
     max_cycles: int = 20,
     edge_drop: float = 50.0,
@@ -158,11 +160,10 @@ def fit_best_period_baseline(
         L = vmax - vmin if vmax > vmin else 1.0
         phi = 2.0 * np.pi * (vel_kms - vmin) / L
 
-        # Pre-compute cos/sin for all candidate k values.
+        # Use pre-computed cos/sin for all candidate k values.
         ks = np.arange(min_cycles, max_cycles + 1, dtype=int)
-        cos_kphi = np.cos(np.outer(ks, phi))  # (K, N)
-        sin_kphi = np.sin(np.outer(ks, phi))  # (K, N)
-
+        cos_kphi = COS
+        sin_kphi = SIN
 
         # Design matrix columns will be [1, cos(k*phi), sin(k*phi)].
         ones = np.ones_like(phi)
@@ -282,6 +283,12 @@ def main():
 
     # Precompute phase and trig tables once inside fit function? We recompute per pixel there
     # but trig tables depend only on velocity; we build inside fit_best_period_baseline anyway.
+    ks   = np.arange(args.min_cycles, args.max_cycles + 1)
+    vmin = vel_kms.min();  vmax = vel_kms.max()
+    phi  = 2.0 * np.pi * (vel_kms - vmin) / (vmax - vmin)
+    COS  = np.cos(np.outer(ks, phi))          # (K, N), built once
+    SIN  = np.sin(np.outer(ks, phi))          # (K, N), built once
+
     t0 = time.time()
     report_every = max(1, (n_row) // 10)  # 10% progress steps
 
@@ -296,7 +303,7 @@ def main():
 
             if args.exclude is not None:
                 baseline, residual, k_best, v_best, _ = fit_best_period_baseline(
-                    vel_kms, spec,
+                    vel_kms, spec, COS, SIN,
                     min_cycles=args.min_cycles,
                     max_cycles=args.max_cycles,
                     edge_drop=args.edge_drop,
@@ -304,7 +311,7 @@ def main():
                 )
             else:
                 baseline, residual, k_best, v_best, _ = fit_best_period_baseline(
-                    vel_kms, spec,
+                    vel_kms, spec, COS, SIN,
                     min_cycles=args.min_cycles,
                     max_cycles=args.max_cycles,
                     edge_drop=args.edge_drop,
