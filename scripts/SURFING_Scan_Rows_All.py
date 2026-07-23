@@ -345,8 +345,25 @@ def main():
     out_data = np.moveaxis(out_rowspec, 0, spec_axis)
     out_name = Path(str(in_path).replace('scmds0', 'Fourier_fit0'))
     out_path = out_dir / out_name
-    print(f"[DEBUG] output name is {out_name}") 
-    fits.PrimaryHDU(data=out_data, header=header).writeto(out_path, overwrite=True)
+    print(f"[DEBUG] output name is {out_name}")
+
+    # Copy the original readonly header so that it may be edited for
+    #the output FITS file.
+    edited_header = header.copy()
+
+    # Format each pair of velocities with a colon, then join them with
+    # a comma.
+    hdrval = "," . join(f"{x}:{y}" for x, y in args.exclude)
+    card = ( "FS_WIDTH", hdrval, "[km/s] Fourier-series fitting ranges" )
+
+    # Record in the FITS header the velocity ranges where fitting occurred.
+    if "DRGROUP" in edited_header:
+        edited_header.insert("DRGROUP", card, after=True)
+    else:
+        edited_header.append(card)
+
+    # Create the output FITS file written with the edited headers.
+    fits.PrimaryHDU(data=out_data, header=edited_header).writeto(out_path, overwrite=True)
     print(f"[WRITE] Baseline-subtracted array saved to: {out_path}")
 
     # Create an optional plot to check the quality of the fitting.
