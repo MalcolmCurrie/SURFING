@@ -116,7 +116,12 @@ def fit_best_period_baseline(
     mask = ~np.isnan(spec)
     global edge_drop_channels
     edge_drop_channels = 0
+
+    # Initialise the best-fitting parameters outside the loops.
     best_veloff = 5
+    best_k = None
+    best_baseline = None
+    best_sse = np.inf
 
     for veloff in range(10, 16):
 
@@ -158,10 +163,6 @@ def fit_best_period_baseline(
         cos_kphi = np.cos(np.outer(ks, phi))  # (K, N)
         sin_kphi = np.sin(np.outer(ks, phi))  # (K, N)
 
-        # Choose k that minimizes SSE on masked data.
-        best_sse = np.inf
-        best_k = int(ks[0])
-        best_baseline = None
 
         # Design matrix columns will be [1, cos(k*phi), sin(k*phi)].
         ones = np.ones_like(phi)
