@@ -217,8 +217,12 @@ def detect_axes_order(data: np.ndarray, header) -> tuple[int,int]:
     """
     shape = tuple(data.shape)
     n1, n2  = header.get("NAXIS1"), header.get("NAXIS2")
+
+    # Identify the spectral/spatial axis candidates matching NAXIS2.
     spec_candidates = [i for i, L in enumerate(shape) if (n2 is not None and L == n2)]
     spec_axis = spec_candidates[0] if spec_candidates else 0
+
+    # Extract all remaining axes that do not match the spec_axis.
     remaining = [i for i in range(2) if i != spec_axis]
     row_axis = remaining[0];
 
