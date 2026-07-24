@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-SURFING_Scan_rows_All_iter.py
+SURFING_Scan_rows_All.py
 
 Baseline every spectrum in a two-dimensional FITS comprising scan rows
 in an observation using a masked Fourier fit.  For each spectrum,
