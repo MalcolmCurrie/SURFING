@@ -1,16 +1,16 @@
 #!/bin/csh
 #+
 #  Name:
-#     Fourier_series_reduction
+#     Fourier_reduction
 
 #  Purpose:
-#     Process a SURFING observation with Fourier-series fit across emission gaps.
+#     Process SURFING raw data with Fourier-series fitting across emission gaps.
 
 #  Language:
 #     Unix C-shell
 
 #  Invocation:
-#     Fourier_series_reduction species region emission [tile] [debug]
+#     Fourier_reduction species region emission [tile] [debug]
 
 #  Description:
 #     This runs two SURFING ORAC-DR reductions for the given target (including
@@ -33,17 +33,17 @@
 #        The emission velocity range where interpolation is needed.
 #        The format is v1,v2.  [-5.0,20.0]
 #     debug
-#        If true, run oracdr debug mode.  It defaults to false if 
+#        If true, run oracdr debug mode.  It defaults to false if
 #        supplied value is not 1 (true) or 0 (false).  [0]
 #     -bad
 #        If supplied, it is a colon-separated list of bad receptors.
 
 #  Examples:
-#     Fourier_series_reduction 13CO NGC1333 3 
+#     Fourier_reduction 13CO NGC1333 3
 #        Produces reduced 13CO products for NGC 1333 Tile 3.
-#     Fourier_series_reduction C18O IC5146 4 1 -bad HU1U
+#     Fourier_reduction C18O IC5146 4 1 -bad NU1L
 #        Produces reduced C18O products for IC 5146 Tile4 with
-#        debugging.  Receptor HU1U is excluded from the reductions.
+#        debugging.  Receptor NU1L is excluded from the reductions.
 
 #  Notes:
 #     -  It uses a stable build to get recent fixes yet offers stability if 
@@ -130,6 +130,7 @@
 
 #  History:
 #     2025 October 11 (MJC):
+#        Original version (then called Fourier_series_reduction).
 #     2026 July 9 (MJC):
 #        Used environment variables to make generic.
 #     {enter_further_changes_here}
