@@ -278,13 +278,13 @@ foreach f ( a20*${subsys}_scmds*.sdf )
    set upper_vel = `printf "%.1f\n" $upper_vel`
    set emmask = "${lower_vel}:${emission}:${upper_vel}"
 
-# Perform the Fourier-series fit.
+# Perform the Fourier-series fit.  Record the velocity range in the
+# FITS header of the output FITS file with a Fourier_fit suffix.
    SURFING_Scan_Rows_All.py \
      --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 \
      --exclude=$emmask --shift 0.0 --plot_check --check_row $middlerow
 end
 
-# Record the velocity range in the FITS header.
 # Make NDF copies of all the Fourier-series fits.
 $CONVERT_DIR/fits2ndf \*${subsys}_Fourier_fit\*.fit \*
 
