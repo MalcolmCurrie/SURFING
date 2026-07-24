@@ -1,4 +1,4 @@
-#!/opt/conda/bin/python3.10
+#!/usr/bin/env python3
 
 """
 SURFING_Scan_rows_All_iter.py
