@@ -49,22 +49,22 @@
 #     -  It uses a stable build to get recent fixes yet offers stability if 
 #     /stardev is rebuilt.
 #     -  The recipes parameters come from the file
-#     /surveys/surfing/recpars/recpars_{species}_{region}_$T{tile}.ini
-#     or  /surveys/surfing/recpars/recpars_{species}_{region}.ini if tile is 0,
+#     $SURFING_RECPARS/recpars_{species}_{region}_$T{tile}.ini
+#     or $SURFING_RECPARS/recpars_{species}_{region}.ini if tile is 0,
 #     substituting the supplied region, species, and tile tokens, provided a
 #     region-specific set is available. Otherwise parameters are taken from
 #     the generic recpars_SURFING.ini.  An example is
-#     /surveys/surfing/recpars/recpars_13CO_L1495_T3.ini
+#     $SURFING_RECPARS/recpars_13CO_L1495_T3.ini
 #     -  Lists of the files to process in each region are stored in files of
-#     the form /surveys/surfing/filelists/files_{species}_{region}.list or
-#     /surveys/surfing/filelists/files_{species}_{region}_T{tile}.list,
+#     the form $SURFING_FILES/files_{species}_{region}.list or
+#     $SURFING_FILES/files_{species}_{region}_T{tile}.list,
 #     depending on whether there are tiles within the region, and where the
 #     tokens are the same as for the recipe-parameter files.  The equivalent
-#     example for 13CO is /surveys/surfing/filelists/files_13CO_L1495_T3.list
+#     example for 13CO is $SURFING_FILES/files_13CO_L1495_T3.list
 #     -  The -bad value is not validated.
 
 #  Output:
-#     The final NDF products have the prefix  SURFING_<S>_<R>_<T>_
+#     The final NDF products have the prefix SURFING_<S>_<R>_<T>_
 #     where S is he species, R is the region and T is the tile number.
 #     but the <T>_ is omitted if there are no tiles. For instance the name
 #     prefix for the first example above would be "SURFING_C18O_NGC1333_T3_".
@@ -84,14 +84,28 @@
 #     -  the 256-pixel plot of the representaitve spectrum having suffix 
 #        rsp_256.png.
 #     These have the same prefix as the NDFs.
+#     
 #
 #  Prior Requirements:
+#     - Starlink commands must be enabled.
+#     - The surfing_run shell script that invokes ORAC-DR and the
+#       Fourier-series fitting Python script, SURFING_Scan_Rows_All.py,
+#       should in the PATH.
+#     - Set the following environment variables.
+#         SURFING_FILES points to where the file lists are stored
+#         SURFING_RECPARS points to the directory containing the
+#           recipe-parameter files
+#         SURFING_REGION sets where the reduced products should be saved.
+#           Subdirectories may be created within this directory to store
+#           larger of individual-observation rimgs, rsps, noise files, and
+#           the smoothed standing-wave spectra.
+#         SURFING_WORK to point the location where the processing occurs.
 
 #  Deficiencies:
 #     - Does not exit cleanly if the pipeline fails.
 
 #  Copyright:
-#     Copyright (C) 2025 Science and Technology Facilities Council.
+#     Copyright (C) 2025-2026 Science and Technology Facilities Council.
 #     All Rights Reserved.
 
 #  Licence:
@@ -116,7 +130,8 @@
 
 #  History:
 #     2025 October 11 (MJC):
-#        Original version.
+#     2026 July 9 (MJC):
+#        Used environment variables to make generic.
 #     {enter_further_changes_here}
 
 #-
@@ -189,12 +204,6 @@ while ( $#args > 0 )
    endsw
 end
 
-setenv SURFING /surveys/surfing
-setenv SURFING_REGION $SURFING/reduced/$region
-set olddir = `pwd`
-cd $SURFING/work_fourier/
-
-
 if ( $species == "13CO" ) then
    set subsys = "_02"
 else if ( $species == "12CO" ) then
@@ -204,19 +213,22 @@ endif
 # Remove old files.
 # =================
 
+set olddir = `pwd`
+cd $SURFING_WORK
+
 # Do not want the old scmds files.
 \rm -f a20*${subsys}_scmds*.sdf
-
-# Enable Starlink commands.
-source /home/mjc/bin/stardev
 
 # Run the pipeline.
 # =================
 touch reductions.log
-$SURFING/scripts/surfing_run $species $region $tile $oracdr_debug >> reductions.log
+surfing_run $species $region $tile $oracdr_debug >> reductions.log
 
 # Move the scmds files for each observation to their own location
 # grouped by region and tile for processing and organised storage.
+if (! -d  $SURFING_REGION/scmds/T$tile ) then
+   mkdir -p  $SURFING_REGION/scmds/T$tile 
+endif
 mv a20*scmd*.sdf $SURFING_REGION/scmds/T$tile
 cd $SURFING_REGION/scmds/T$tile
 rm *.fit
@@ -238,37 +250,41 @@ foreach f ( a20*${subsys}_scmds*.sdf )
    set upper_row = `$KAPPA_DIR/parget ubound\(1\) ndftrace`
    @ middlerow = ( $lower_row + $upper_row ) / 2
 
-# Find the velocity limits of the standing-wave spectra.
+# Find the velocity limits of the standing-wave spectra rounded to one
+# decimal place.
    set lower_vel = `$KAPPA_DIR/parget flbnd\(2\) ndftrace`
    set upper_vel = `$KAPPA_DIR/parget fubnd\(2\) ndftrace`
+   set lower_vel = `printf "%.1f\n" $lower_vel`
+   set upper_vel = `printf "%.1f\n" $upper_vel`
    set emmask = "${lower_vel}:${emission}:${upper_vel}"
 
 # Perform the Fourier-series fit.
-   /opt/conda/bin/python3.10 $SURFING/scripts/SURFING_Scan_Rows_All_iter.py.dev \
+   SURFING_Scan_Rows_All.py \
      --input "./${ndf}.fit" --outdir "./" --min_cycles 5 --max_cycles 20 \
      --exclude=$emmask --shift 0.0 --plot_check --check_row $middlerow
 end
 
+# Record the velocity range in the FITS header.
 # Make NDF copies of all the Fourier-series fits.
 $CONVERT_DIR/fits2ndf \*${subsys}_Fourier_fit\*.fit \*
 
 # Interpolate across weird large values produced by the Python script,
 # creating a clean Fourier_fit file.
-$KAPPA_DIR/thresh a2\*${subsys}_*Fourier_fit\* thrlo=-10 newlo=bad thrhi=10 newhi=bad out="*|_fit|_th|"
+$KAPPA_DIR/thresh in=a2\*${subsys}_Fourier_fit\* thrlo=-10 newlo=bad thrhi=10 newhi=bad out="*|_fit|_th|"
 $KAPPA_DIR/ndfcopy in=a2\*Fourier_fit\* out="*|_fit|_badfit|"
 $KAPPA_DIR/fillbad in=a20\*Fourier_th\* out="*|_th|_fit|" niter=6 size="[0,5]"
 
-cp -p *Fourier_fit*.sdf $SURFING/work_fourier/
-cd $SURFING/work_fourier/
+cp -p *Fourier_fit*.sdf $SURFING_WORK
+cd $SURFING_WORK
 
 # Temporarily edit the recipe-parameter file.  Look to see if there is a
 # tile-specific set of recipe parameters, otherwise use the overall set
 # for the region.  Retain the original file to be restored after the
 # second pipeline pass that uses the Fourier-series fits for
 # interpolation across emission velocities.
-set recpar = "$SURFING/recpars/recpars_${species}_${region}_T${tile}.ini"
+set recpar = "$SURFING_RECPARS/recpars_${species}_${region}_T${tile}.ini"
 if ( ! -e $recpar ) then
-   set recpar = "$SURFING/recpars/recpars_${species}_${region}.ini"
+   set recpar = "$SURFING_RECARS/recpars_${species}_${region}.ini"
 endif
 
 # Edit the recpars to access the Fourier-series, whilst retaining the
@@ -276,9 +292,15 @@ endif
 echo " Edit the recpar to use Fourier series interpolation."
 sed -i.retain 's/STANDING_WAVE_FOURIER_SERIES = 0/STANDING_WAVE_FOURIER_SERIES = 1/; s/STANDING_WAVE_REFINE = 0/STANDING_WAVE_REFINE = 1/' $recpar
 
-$SURFING/scripts/surfing_run $species $region $tile $oracdr_debug >> reductions.log
+surfing_run $species $region $tile $oracdr_debug >> reductions.log
 
 mv ${recpar}.retain $recpar
+
+foreach ad ( noise images rsp integmask )
+   if (! -d  $SURFING_REGION/${ad} ) then
+      mkdir $SURFING_REGION/${ad}
+   endif
+end
 
 # Store the ancillary reduced products, and remove intermediate files.
 echo "\nStore ancillary files in $SURFING_REGION subdirectories.\n"
