@@ -133,9 +133,28 @@
 #        Original version (then called Fourier_series_reduction).
 #     2026 July 9 (MJC):
 #        Used environment variables to make generic.
+#     2026 July 21 (MJC):
+#        Test that Python version meets requirements of the fitting
+#        script, and that Starlink software is available.
 #     {enter_further_changes_here}
 
 #-
+
+#  Check that other software is available.
+#  =======================================
+
+#  Test the Python version meets the requirement.
+python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3,6) else 1)'
+if ( $status != 0 ) then
+   echo "Python >= 3.6 is required.  Aborting."
+   exit 1
+endif
+
+if ( ! $?STARLINK_DIR ) then
+   echo "The Starlink software must be setup, so that KAPPA_DIR and " \
+         "CONVERT_DIR are defined."
+   exit 1
+endif
 
 #  Obtain argument value.
 #  ======================
