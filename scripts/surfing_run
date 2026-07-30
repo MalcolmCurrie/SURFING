@@ -380,7 +380,7 @@ if ( !( $?ORAC_KEEP ) ) then
       set obs_prefix = `sed -n "${count}p" "$flist" | awk 'BEGIN{ FS = "/" }{print substr($NF,1,19)}'`
       if ( "$obs_prefix" != "$old_prefix" ) then
 
-         \rm -f ${obs_prefix}cube*.sdf
+         \rm -f ${obs_prefix}_cube*.sdf
          \rm -f ${obs_prefix}integ.sdf
          \rm -f ${obs_prefix}iwc.sdf
          \rm -f ${obs_prefix}reduced*.sdf
