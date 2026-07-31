@@ -84,7 +84,11 @@
 #     -  the 256-pixel plot of the representaitve spectrum having suffix 
 #        rsp_256.png.
 #     These have the same prefix as the NDFs.
-#     
+#
+#     There are individual-observation spectral cubes formed before
+#     standing-wave removal.  These take the regular naming convention:
+#     a<utdate>_<obsnumber>_<subsystem> with an _swcube suffix, e.g.
+#     a20240601_00030_03_swcube001.
 #
 #  Prior Requirements:
 #     - Starlink commands must be enabled.
@@ -136,8 +140,10 @@
 #     2026 July 21 (MJC):
 #        Test that Python version meets requirements of the fitting
 #        script, and that Starlink software is available.
+#     2026 July 29 (MJC):
+#        Convert the _swcube file to FITS and ensure that these are
+#        retained upon completion.
 #     {enter_further_changes_here}
-
 #-
 
 #  Check that other software is available.
@@ -259,6 +265,10 @@ rm *.fit
 # This needs FITS files, so convert the smoothed standing-wave spectra.
 $CONVERT_DIR/ndf2fits \*${subsys}_scmds\* \* prohis proexts comp=d
 
+# Also convert the observation spectral cubes without standing-wave
+# subtraction to FITS for later analysis.
+$CONVERT_DIR/ndf2fits \*${subsys}_swcube\* \* prohis proexts comp=d
+
 # Process each observation's scan rows.
 foreach f ( a20*${subsys}_scmds*.sdf )
    set ndf = $f:r
@@ -328,7 +338,7 @@ mv a*noise.sdf ga*noise.sdf  $SURFING_REGION/noise/
 mv a*rimg* ga*rimg* $SURFING_REGION/images/
 mv a*rsp* ga*rsp* $SURFING_REGION/rsp/
 mv ga*integmask.sdf $SURFING_REGION/integmask/
-mv a*scmdf* $SURFING_REGION/scmds/T$tile/
+mv a*scmdf* a*_swcube* $SURFING_REGION/scmds/T$tile/
 
 \rm a*${subsys}_scmds*
 \rm a*Fourier_fit*.sdf

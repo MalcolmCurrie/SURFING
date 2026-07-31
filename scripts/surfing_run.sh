@@ -102,6 +102,11 @@
 #     -  the 256-pixel plot of the representative spectrum having suffix 
 #        rsp_256.png.
 #     These have the same prefix as the NDFs.
+#
+#     There are individual-observation spectral cubes formed before
+#     standing-wave removal.  These take the regular naming convention:
+#     a<utdate>_<obsnumber>_<subsystem> with an _swcube suffix, e.g.
+#     a20240601_00030_03_swcube001.
 
 #  Deficiencies:
 #     - Does not exit cleanly if the pipeline fails.
@@ -133,8 +138,9 @@
 #  History:
 #     2025 December 18 (MJC):
 #        Original version converted from C-shell version, based upon chimps_run.
+#     2026 July 30 (MJC):
+#        Retain _swcube _NDFs.
 #     {enter_further_changes_here}
-
 #-
 
 # Load the Starlink software.
@@ -406,7 +412,7 @@ for (( count=1; count<=nlines; count++ )); do
     if [[ "$obs_prefix" != "$old_prefix" ]]; then
         # Patterns to delete for this observation
         patterns=(
-            "${obs_prefix}cube*.sdf"
+            "${obs_prefix}_cube*.sdf"
             "${obs_prefix}integ.sdf"
             "${obs_prefix}iwc.sdf"
             "${obs_prefix}reduced*.sdf"
