@@ -33,9 +33,9 @@
 #  Examples:
 #     surfing_run 13CO NGC1333 3 
 #        Produces reduced 13CO products for NGC 1333 Tile 3.
-#     surfing_run C18O IC5146 4 1 -bad HU1U
+#     surfing_run C18O IC5146 4 1 -bad NU1U
 #        Produces reduced C18O products for IC 5146 Tile4 with
-#        debugging.  Receptor HU1U is excluded from the reductions.
+#        debugging.  Receptor NU1U is excluded from the reductions.
 
 #  Notes:
 #     -  It uses a stable build to get recent fixes yet offer stability if 
@@ -56,7 +56,7 @@
 #     -  The -bad value is not validated.
 
 #  Output:
-#     The final NDF products have the prefix  SURFING_<S>_<<R>_<T>_
+#     The final NDF products have the prefix SURFING_<S>_<<R>_<T>_
 #     where S is he species, R is the region and T is the tile number.
 #     but the <T>_ is omitted if there are no tiles. For instance the name
 #     prefix for the first example above would be "SURFING_C18O_NGC1333_T3_".

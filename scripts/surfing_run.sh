@@ -33,9 +33,9 @@
 #  Examples:
 #     surfing_run.sh 13CO NGC1333 3 
 #        Produces reduced 13CO products for NGC 1333 Tile 3.
-#     surfing_run.sh C18O IC5146 4 1 -bad HU1U
+#     surfing_run.sh C18O IC5146 4 1 -bad NU1U
 #        Produces reduced C18O products for IC 5146 Tile4 with
-#        debugging.  Receptor HU1U is excluded from the reductions.
+#        debugging.  Receptor NU1U is excluded from the reductions.
 
 #  Prior Requirements:
 #     The following environment variables should be assigned.  They
