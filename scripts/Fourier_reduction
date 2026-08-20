@@ -196,6 +196,7 @@ endif
 set emission = "-5.0,20.0"
 if ( $#argv > 0 ) then
    set emission = $argv[1]
+   set emission = $emission:s/:/,/
    shift argv
 endif
 
