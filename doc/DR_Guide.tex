@@ -785,4 +785,18 @@ It is applied with
    out=SURFING_13CO_NGC1333_T1_CUBE_trim inside=false
 \end{verbatim}
 
+Now this sets all data outside of your chosen rotated rectangle to the
+Starlink undefined value.  To actually shrink the data cube, a further
+step is required,
+
+\begin{verbatim}
+   $KAPPA_DIR/ndfcopy in=SURFING_13CO_NGC1333_T1_CUBE_trim \
+   out=SURFING_13CO_NGC1333_T1_CUBE_noexc trimbad
+\end{verbatim}
+
+This copies just the region along all three axes that contains valid
+data.  As the SURFING spectral cubes are rotated with respect to the
+Cartesian axes, there will still be many bad values remaining, but
+they will not extend beyond the locations outermost valid voxels.
+
 \end{document}
