@@ -315,7 +315,7 @@ cd $SURFING_WORK
 # interpolation across emission velocities.
 set recpar = "$SURFING_RECPARS/recpars_${species}_${region}_T${tile}.ini"
 if ( ! -e $recpar ) then
-   set recpar = "$SURFING_RECARS/recpars_${species}_${region}.ini"
+   set recpar = "$SURFING_RECPARS/recpars_${species}_${region}.ini"
 endif
 
 # Edit the recpars to access the Fourier-series, whilst retaining the
